@@ -6,7 +6,8 @@ router = DefaultRouter()
 router.register(r'military-personnel', MilitaryPersonnelViewSet, basename='military-personnel')
 
 urlpatterns = [
-    path('', include(router.urls)),
+    path('v1/', include(router.urls)),  # Versão 1
+    path('v2/', include(router.urls)),  # Versão 2, quando necessário
     path('military-personnel/<int:pk>/activate/', 
          MilitaryPersonnelViewSet.as_view({'patch': 'activate'}), 
          name='military-personnel-activate'),
