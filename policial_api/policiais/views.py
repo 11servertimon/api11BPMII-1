@@ -1,6 +1,6 @@
 # policiais/views.py
 from rest_framework import generics
-from rest_framework.permissions import IsAdminUser
+from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from .models import Policial
 from .serializers import PolicialSerializer
 from drf_yasg.utils import swagger_auto_schema
@@ -21,6 +21,7 @@ class PolicialDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Policial.objects.all()
     serializer_class = PolicialSerializer
     permission_classes = [IsAdminUser]
+    permission_classes = [IsAuthenticated]
 
     @swagger_auto_schema(
         operation_description="Obtém, atualiza ou deleta um policial específico",
