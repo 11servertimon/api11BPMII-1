@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'drf_yasg',
     'policiais.apps.PoliciaisConfig',
+    'corsheaders'
 ]
 
 REST_FRAMEWORK = {
@@ -71,7 +72,11 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
 ]
+
+# Permitir todas as origens (APENAS PARA DESENVOLVIMENTO)
+CORS_ALLOW_ALL_ORIGINS = True
 
 ROOT_URLCONF = 'policial_api.urls'
 
