@@ -40,8 +40,11 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework_simplejwt',
     'drf_yasg',
+    'django_filters'
     'policiais.apps.PoliciaisConfig',
-    'corsheaders'
+    'corsheaders',
+
+    'policiais', 
 ]
 
 REST_FRAMEWORK = {
@@ -75,8 +78,11 @@ MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
 ]
 
-# Permitir todas as origens (APENAS PARA DESENVOLVIMENTO)
-CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5500",  # Porta comum para Live Server
+    "http://127.0.0.1:5500",
+    "http://localhost:8000",
+]
 
 ROOT_URLCONF = 'policial_api.urls'
 

@@ -11,3 +11,4 @@ class PolicialSerializer(serializers.ModelSerializer):
         if Policial.objects.filter(numero_identificacao=value).exists():
             raise serializers.ValidationError("Número de identificação já existe.")
         return value
+
