@@ -40,11 +40,9 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework_simplejwt',
     'drf_yasg',
-    'django_filters'
     'policiais.apps.PoliciaisConfig',
-    'corsheaders',
+    'corsheaders'
 
-    'policiais', 
 ]
 
 REST_FRAMEWORK = {
@@ -78,11 +76,8 @@ MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
 ]
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5500",  # Porta comum para Live Server
-    "http://127.0.0.1:5500",
-    "http://localhost:8000",
-]
+# Permitir todas as origens (APENAS PARA DESENVOLVIMENTO)
+CORS_ALLOW_ALL_ORIGINS = True
 
 ROOT_URLCONF = 'policial_api.urls'
 
@@ -107,13 +102,24 @@ WSGI_APPLICATION = 'policial_api.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.sqlite3',
+#         'NAME': BASE_DIR / 'db.sqlite3',
+#     }
+# }
+
+
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django.db.backends.postgresql',  # Não use 'postgresql_psycopg2'
+        'NAME': 'api11bpmtimon',
+        'USER': 'server11bpm',
+        'PASSWORD': 'er150457',
+        'HOST': 'localhost',
+        'PORT': '5432',
     }
 }
-
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
@@ -137,12 +143,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
-
-TIME_ZONE = 'UTC'
-
+LANGUAGE_CODE = 'pt-br'  # Alterado para português do Brasil, opcional
+TIME_ZONE = 'America/Fortaleza'  # Fuso horário de Teresina, Piauí
 USE_I18N = True
-
 USE_TZ = True
 
 
