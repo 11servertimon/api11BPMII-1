@@ -1,10 +1,7 @@
-from datetime import datetime
-from django.core.management.base import BaseCommand
 import json
-from policiais.models import Policial
-
-
+from django.core.management.base import BaseCommand
 from datetime import datetime
+from policiais.models import Policial
 
 class Command(BaseCommand):
     help = 'Importa dados de um arquivo JSON para o modelo Policial'
@@ -73,7 +70,8 @@ class Command(BaseCommand):
                         municipio=item.get('MUNICÍPIO', ''),
                         posto_grad=item.get('POSTO', ''),
                         quadro=item.get('QUADRO', ''),
-                        numero=item.get('Nº', ''),
+                        numero_barra=item.get('Nº', ''),  # Correção para 'numero_barra'
+                        barra=item.get('BARRA', ''),
                         nome_guerra=item.get('NOME DE GUERRA', ''),
                         nome_completo=item.get('NOME COMPLETO', ''),
                         upm_classificado=item.get('UPM_CLASSIFICADO', ''),
@@ -122,7 +120,8 @@ class Command(BaseCommand):
                         curso=item.get('CURSO', ''),
                         habilidades=item.get('HABILIDADES', ''),
                         idioma=item.get('IDIOMA', ''),
-                        pasep=item.get('PASEP', '')
+                        pasep=item.get('PASEP', ''),
+                        ativo=item.get('ATIVO', True)  # Definindo como ativo se não houver valor
                     )
             
             self.stdout.write(self.style.SUCCESS(f'Dados importados com sucesso! Total: {len(dados)} registros'))
