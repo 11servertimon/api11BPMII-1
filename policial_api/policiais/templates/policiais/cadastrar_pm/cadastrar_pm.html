@@ -1,0 +1,12 @@
+{% extends "policiais/base.html" %}
+
+{% block title %}Cadastro de Policial{% endblock %}
+
+{% block content %}
+    <h1>Formulário de Cadastro de Policial</h1>
+    <form method="POST">
+        {% csrf_token %}
+        {{ form.as_p }}  <!-- Exibe o formulário como parágrafos -->
+        <button type="submit" class="btn btn-primary">Salvar</button>
+    </form>
+{% endblock %}

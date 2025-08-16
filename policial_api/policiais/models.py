@@ -1,3 +1,4 @@
+from django.contrib.auth.models import User
 from django.db import models
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
@@ -75,3 +76,18 @@ class Policial(models.Model):
 @receiver(pre_save, sender=Policial)
 def atualizar_campo_juncao(sender, instance, **kwargs):
     instance.campo_juncao = f"{instance.posto_grad} {instance.quadro} {instance.numero_barra}/{instance.barra} {instance.nome_guerra}"
+
+class UserProfile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    must_change_password = models.BooleanField(default=True)
+    
+    def __str__(self):
+        return f"Perfil de {self.user.username}"
+    
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+
+@receiver(post_save, sender=User)
+def create_user_profile(sender, instance, created, **kwargs):
+    if created:
+        UserProfile.objects.create(user=instance)
