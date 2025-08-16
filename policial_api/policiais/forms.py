@@ -6,7 +6,7 @@ class PolicialForm(forms.ModelForm):
         model = Policial
         fields = [
             'ord', 'area', 'upm', 'municipio', 'posto_grad', 'quadro', 'numero_barra',
-            'barra', 'nome_guerra', 'nome_completo', 'campo_juncao', 'upm_classificado',
+            'barra', 'nome_guerra', 'nome_completo', 'upm_classificado',
             'upm_servindo', 'situacao', 'atividade', 'destino', 'local', 'comportamento',
             'camiseta', 'gandola', 'calca', 'pe', 'cobertura', 'inclusao', 'data_ultima_promocao',
             'matricula', 'id_ci_pmma', 'cpf', 'nascimento', 'email', 'cnh_registro', 'cnh_validade',

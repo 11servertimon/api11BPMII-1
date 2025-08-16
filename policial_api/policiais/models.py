@@ -4,25 +4,154 @@ from django.db.models.signals import pre_save
 from django.dispatch import receiver
 
 class Policial(models.Model):
+
+
+    POSTO_GRADUACAO_CHOICES = [
+        ('SD', 'SD'),  # Soldado
+        ('CB', 'CB'),  # Cabo
+        ('SGT1', '1º SGT'),  # Sargento 1º
+        ('SGT2', '2º SGT'),  # Sargento 2º
+        ('SGT3', '3º SGT'),  # Sargento 3º
+        ('TEN1', '1º TEN'),  # Tenente 1º
+        ('TEN2', '2º TEN'),  # Tenente 2º
+        ('CAP', 'CAP'),  # Capitão
+        ('MAJ', 'MAJ'),  # Major
+        ('TC', 'TC'),  # Tenente-Coronel
+        ('CEL', 'CEL'),  # Coronel
+    ]
+
+    QUADRO_CHOICES = [
+        ('QOPM', 'QOPM'),  # Quadro de Oficiais da Polícia Militar
+        ('QPMP-0', 'QPMP - 0'),  # Quadro de Praças da Polícia Militar - 0
+        ('QPMP-1', 'QPMP - 1'),  # Quadro de Praças da Polícia Militar - 1
+        ('QPMP-2', 'QPMP - 2'),  # Quadro de Praças da Polícia Militar - 2
+        ('QPMP-3', 'QPMP - 3'),  # Quadro de Praças da Polícia Militar - 3
+        ('QPMP-4', 'QPMP - 4'),  # Quadro de Praças da Polícia Militar - 4
+        ('QPMP-5', 'QPMP - 5'),  # Quadro de Praças da Polícia Militar - 5
+        ('QPMP-6', 'QPMP - 6'),  # Quadro de Praças da Polícia Militar - 6
+    ]
+
+    UPM_CLASSIFICADO_CHOICE = [
+        ('11º BPM', '11º BPM'),
+        ('1ª CIA/11º BPM', '1ª CIA/11º BPM'),
+        ('2ª CIA/11º BPM', '2ª CIA/11º BPM'),
+        ('3ª CIA/11º BPM', '3ª CIA/11º BPM'),
+        ('4ª CIA/11º BPM', '4ª CIA/11º BPM'),
+    ]
+
+    SITUACAO_CHOICES = [
+        ('DISPONIVEL', 'DISPONÍVEL'),
+        ('EM_SERVICO', 'EM SERVIÇO'),
+        ('AFASTADO_LICENCA_MEDICA', 'AFASTADO POR LICENÇA MÉDICA'),
+        ('EM_FERIAS', 'EM FÉRIAS'),
+        ('EM_TREINAMENTO', 'EM TREINAMENTO'),
+        ('EM_SERVICO_EXTERNO', 'EM SERVIÇO EXTERNO'),
+        ('AFASTADO_POR_MOTIVOS_PESSOAIS', 'AFASTADO POR MOTIVOS PESSOAIS'),
+        ('AFASTADO_ADMINISTRATIVO', 'AFASTADO ADMINISTRATIVAMENTE'),
+        ('TRANSFERIDO', 'TRANSFERIDO'),
+        ('LICENCIADO', 'LICENCIADO'),
+        ('EXONERADO', 'EXONERADO'),
+        ('APOSENTADO', 'APOSENTADO'),
+        ('BAIXA_DEFINITIVA', 'BAIXA DEFINITIVA'),
+        ('EM_ACAO_SERVICO', 'EM AÇÃO DE SERVIÇO'),
+        ('INDISPONIVEL', 'INDISPONÍVEL'),
+        ('EM_MISSAO_ESPECIAL', 'EM MISSÃO ESPECIAL'),
+        ('SUSPENSO', 'SUSPENSO'),
+        ('REINTEGRACAO', 'EM REINTEGRAÇÃO'),
+        ('ESTAGIO_PROBATORIO', 'EM ESTÁGIO PROBATÓRIO'),
+        ('REFORMADO', 'REFORMADO'),
+    ]
+
+    ATIVIDADE_CHOICE = [
+        ('FIM', 'FIM'),
+        ('MEIO', 'MEIO'),
+        ('MEIO/FIM', 'MEIO/FIM'),
+    ]
+
+    DESTINO_CHOICES = [
+        ('SEDE', 'SEDE'),
+        ('3ª CIA', '3ª CIA'),
+        ('4ª CIA', '4ª CIA'),
+        ('COMANDANTE', 'COMANDANTE'),
+        ('SUBCOMANDANTE', 'SUBCOMANDANTE'), 
+        ('PROERD','PROERD'),
+    ]
+
+    LOCAL_CHOICES = [
+        ('SEDE', 'SEDE'),
+        ('MATÕES', 'MATÕES'),
+        ('PARNARAMA', 'PARNARAMA'),
+    ]
+
+    COMPORTAMENTO_CHOICE = [
+        ('MAU', 'MAU'),
+        ('BOM', 'BOM'),
+        ('ÓTIMO', 'ÓTIMO'),
+        ('EXCEPCIONAL', 'EXCEPCIONAL'),
+    ]
+
+    CAMISETA_CHOICE = [
+        ('P', 'P'),
+        ('M', 'M'),
+        ('G', 'G'),
+        ('GG', 'GG'),
+        ('XG', 'XG'),
+    ]
+
+    CUTIS_CHOICES = [
+        ('BRANCO', 'BRANCO'),
+        ('MORENO', 'MORENO'),
+        ('NEGRO', 'NEGRO'),
+        ('INDIO', 'INDIO'),  # "Índio" em maiúsculo
+        ('PARDO', 'PARDO'),
+    ]
+
+    SANGUE_CHOICES = [
+        ('A_POSITIVO', 'A+'),
+        ('A_NEGATIVO', 'A-'),
+        ('B_POSITIVO', 'B+'),
+        ('B_NEGATIVO', 'B-'),
+        ('AB_POSITIVO', 'AB+'),
+        ('AB_NEGATIVO', 'AB-'),
+        ('O_POSITIVO', 'O+'),
+        ('O_NEGATIVO', 'O-'),
+    ]
+
+    SEXO_CHOICES = [
+        ('M', 'M'),  # Masculino
+        ('F', 'F'),  # Feminino
+        ('O', 'O'),  # Outro
+    ]
+
+    ESTADO_CIVIL_CHOICES = [
+        ('SOLTEIRO', 'SOLTEIRO'),
+        ('CASADO', 'CASADO'),
+        ('DIVORCIADO', 'DIVORCIADO'),
+        ('VIUVO', 'VIÚVO'),
+        ('UNIAO_ESTAVEL', 'UNIÃO ESTÁVEL'),
+    ]
+
+
+
     ord = models.IntegerField(verbose_name="Ordem", null=True, blank=True)
     area = models.CharField(max_length=150, verbose_name="Área", null=True, blank=True)
     upm = models.CharField(max_length=150, verbose_name="UPM", null=True, blank=True)
     municipio = models.CharField(max_length=150, verbose_name="Município", null=True, blank=True)
-    posto_grad = models.CharField(max_length=150, verbose_name="Posto/Graduação", null=True, blank=True)
-    quadro = models.CharField(max_length=150, verbose_name="Quadro", null=True, blank=True)
+    posto_grad = models.CharField(max_length=150, verbose_name="Posto/Graduação", null=True, blank=True, choices=POSTO_GRADUACAO_CHOICES)
+    quadro = models.CharField(max_length=150, verbose_name="Quadro", null=True, blank=True, choices=QUADRO_CHOICES)
     numero_barra = models.CharField(max_length=150, verbose_name="Número", null=True, blank=True)
     barra = models.CharField(max_length=150, verbose_name="Barra", null=True, blank=True)
     nome_guerra = models.CharField(max_length=150, verbose_name="Nome de Guerra", null=True, blank=True)
     nome_completo = models.CharField(max_length=150, verbose_name="Nome Completo", null=True, blank=True)
     campo_juncao = models.CharField(max_length=300, verbose_name="Campo de Junção", null=True, blank=True)
-    upm_classificado = models.CharField(max_length=150, verbose_name="UPM Classificado", null=True, blank=True)
+    upm_classificado = models.CharField(max_length=150, verbose_name="UPM Classificado", null=True, blank=True, choices=UPM_CLASSIFICADO_CHOICE)
     upm_servindo = models.CharField(max_length=150, verbose_name="UPM Servindo", null=True, blank=True)
-    situacao = models.CharField(max_length=150, verbose_name="Situação", null=True, blank=True)
-    atividade = models.CharField(max_length=150, verbose_name="Atividade", null=True, blank=True)
-    destino = models.CharField(max_length=150, verbose_name="Destino", null=True, blank=True)
+    situacao = models.CharField(max_length=150, verbose_name="Situação", null=True, blank=True, choices=SITUACAO_CHOICES)
+    atividade = models.CharField(max_length=150, verbose_name="Atividade", null=True, blank=True, choices=ATIVIDADE_CHOICE)
+    destino = models.CharField(max_length=150, verbose_name="Destino", null=True, blank=True, choices=DESTINO_CHOICES)
     local = models.CharField(max_length=150, verbose_name="Local", null=True, blank=True)
-    comportamento = models.CharField(max_length=150, verbose_name="Comportamento", null=True, blank=True)
-    camiseta = models.CharField(max_length=150, verbose_name="Camisérmica", null=True, blank=True)
+    comportamento = models.CharField(max_length=150, verbose_name="Comportamento", null=True, blank=True, choices=COMPORTAMENTO_CHOICE)
+    camiseta = models.CharField(max_length=150, verbose_name="Camisérmica", null=True, blank=True, choices=CAMISETA_CHOICE)
     gandola = models.CharField(max_length=150, verbose_name="Gandola", null=True, blank=True)
     calca = models.CharField(max_length=150, verbose_name="Calça", null=True, blank=True)
     pe = models.CharField(max_length=150, verbose_name="Pé", null=True, blank=True)
@@ -51,13 +180,13 @@ class Policial(models.Model):
     cep = models.CharField(max_length=150, verbose_name="CEP", blank=True, null=True)
     altura = models.DecimalField(max_digits=5, decimal_places=2, verbose_name="Altura", null=True, blank=True)
     peso = models.DecimalField(max_digits=6, decimal_places=2, verbose_name="Peso", null=True, blank=True)
-    cutis = models.CharField(max_length=150, verbose_name="Cútis", blank=True, null=True)
-    sangue = models.CharField(max_length=150, verbose_name="Tipo Sanguíneo", blank=True, null=True)
-    sexo = models.CharField(max_length=1, choices=[('M', 'Masculino'), ('F', 'Feminino')], verbose_name="Sexo", null=True, blank=True)
+    cutis = models.CharField(max_length=150, verbose_name="Cútis", blank=True, null=True, choices=CUTIS_CHOICES)
+    sangue = models.CharField(max_length=150, verbose_name="Tipo Sanguíneo", blank=True, null=True, choices=SANGUE_CHOICES)
+    sexo = models.CharField(max_length=1, choices=SEXO_CHOICES, verbose_name="Sexo", null=True, blank=True)
     pai = models.CharField(max_length=150, verbose_name="Nome do Pai", blank=True, null=True)
     mae = models.CharField(max_length=150, verbose_name="Nome da Mãe", blank=True, null=True)
     naturalidade = models.CharField(max_length=150, verbose_name="Naturalidade", blank=True, null=True)
-    estado_civil = models.CharField(max_length=150, verbose_name="Estado Civil", blank=True, null=True)
+    estado_civil = models.CharField(max_length=150, verbose_name="Estado Civil", blank=True, null=True, choices=ESTADO_CIVIL_CHOICES)
     grau_instrucao = models.CharField(max_length=150, verbose_name="Grau de Instrução", blank=True, null=True)
     curso = models.CharField(max_length=150, verbose_name="Curso", blank=True, null=True)
     habilidades = models.TextField(verbose_name="Habilidades", blank=True, null=True)
