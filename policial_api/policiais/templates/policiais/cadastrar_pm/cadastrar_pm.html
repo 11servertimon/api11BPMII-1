@@ -1,12 +1,42 @@
 {% extends "policiais/base.html" %}
 
+{% load widget_tweaks %}
+
 {% block title %}Cadastro de Policial{% endblock %}
 
 {% block content %}
-    <h1>Formulário de Cadastro de Policial</h1>
-    <form method="POST">
-        {% csrf_token %}
-        {{ form.as_p }}  <!-- Exibe o formulário como parágrafos -->
-        <button type="submit" class="btn btn-primary">Salvar</button>
-    </form>
+    <div class="container">
+        <h1 class="text-center my-4">Formulário de Cadastro de Policial</h1>
+        <form method="POST" class="bg-light p-4 rounded shadow-sm">
+            {% csrf_token %}
+            <div class="form-group mb-3">
+                <label for="id_nome" class="form-label">Nome</label>
+                {{ form.nome|add_class:"form-control" }}
+            </div>
+            <div class="form-group mb-3">
+                <label for="id_matricula" class="form-label">Matrícula</label>
+                {{ form.matricula|add_class:"form-control" }}
+            </div>
+            <div class="form-group mb-3">
+                <label for="id_data_nascimento" class="form-label">Data de Nascimento</label>
+                {{ form.data_nascimento|add_class:"form-control" }}
+            </div>
+            <div class="form-group mb-3">
+                <label for="id_categoria" class="form-label">Categoria</label>
+                {{ form.categoria|add_class:"form-control" }}
+            </div>
+            <button type="submit" class="btn btn-primary w-100 mt-3">Salvar</button>
+        </form>
+    </div>
+
+    <style>
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            .form-control {
+                font-size: 1rem;
+            }
+        }
+    </style>
 {% endblock %}

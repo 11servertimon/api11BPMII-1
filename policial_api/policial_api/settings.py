@@ -42,7 +42,8 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'drf_yasg',
     'policiais.apps.PoliciaisConfig',
-    'corsheaders'
+    'corsheaders',
+    'widget_tweaks',
 
 ]
 
