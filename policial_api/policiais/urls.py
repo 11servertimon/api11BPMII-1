@@ -1,19 +1,4 @@
-# from django.urls import path
-# from . import views
-# from .views import (
-#     PolicialListCreateView, 
-#     PolicialDetailView,
-#     ChangePasswordView,
-#     CheckPasswordChangeView, dashboard_view
-# )
 
-# urlpatterns = [
-#     path('api/v1/policiais/', PolicialListCreateView.as_view(), name='policial-list-create'),
-#     path('api/v1/policiais/<int:pk>/', PolicialDetailView.as_view(), name='policial-detail'),
-#     path('api/v1/change-password/', ChangePasswordView.as_view(), name='change-password'),
-#     path('api/v1/check-password-change/', CheckPasswordChangeView.as_view(), name='check-password-change'),
-#     path('dashboard/', views.dashboard_view, name='dashboard'),
-# ]
 
 from django.urls import path
 from . import views
