@@ -107,16 +107,127 @@ def dashboard_view(request):
 from django.shortcuts import render, redirect
 from .forms import PolicialForm
 
+# policiais/views.py
 def cadastrar_pm(request):
+    print("Acessando a view de cadastro de PM")  # Debug
     if request.method == 'POST':
         form = PolicialForm(request.POST)
         if form.is_valid():
-            form.save()  # Salva os dados do policial no banco
-            return redirect('dashboard')  # Redireciona após salvar
+            policial = form.save()  # Salva e obtém a instância
+            print(f"Policial salvo: {policial.nome_guerra}")  # Debug
+            return redirect('dashboard')
+        else:
+            print("Formulário inválido:", form.errors)  # Debug de erros
     else:
         form = PolicialForm()
 
-    return render(request, 'policiais/cadastrar_pm/cadastrar_pm.html', {'form': form})  # Corrigir o caminho do template
+    return render(request, 'policiais/cadastrar_pm/cadastrar_pm.html', {'form': form})
 
 
+# Adicione estas views ao seu arquivo views.py existente
+from django.shortcuts import render, redirect
+from django.contrib.auth import logout
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 
+# Views básicas para as páginas (você pode implementar a lógica depois)
+@login_required
+def listar_policiais(request):
+    print("Acessando a view de listagem de policiais")  # Debug
+    # Obter todos os policiais
+    policiais_list = Policial.objects.all().order_by('ord', 'posto_grad', 'nome_guerra')
+    print(f"Número total de policiais: {policiais_list.count()}")  # Debug
+    
+    # Configurar paginação
+    paginator = Paginator(policiais_list, 10)
+    page_number = request.GET.get('page')
+    policiais = paginator.get_page(page_number)
+    
+    context = {
+        'policiais': policiais,
+    }
+    return render(request, 'policiais/listar_policiais/listar_policiais.html', context)
+
+@login_required
+def importar_militares(request):
+    return render(request, 'militares/importar.html')
+
+@login_required
+def exportar_militares(request):
+    return render(request, 'militares/exportar.html')
+
+@login_required
+def relatorio_situacao(request):
+    return render(request, 'relatorios/situacao.html')
+
+@login_required
+def relatorio_posto(request):
+    return render(request, 'relatorios/posto.html')
+
+@login_required
+def relatorio_quadro(request):
+    return render(request, 'relatorios/quadro.html')
+
+@login_required
+def relatorio_upm(request):
+    return render(request, 'relatorios/upm.html')
+
+@login_required
+def estatisticas_gerais(request):
+    return render(request, 'relatorios/estatisticas.html')
+
+@login_required
+def consulta_avancada(request):
+    return render(request, 'consultas/avancada.html')
+
+@login_required
+def consulta_nome(request):
+    return render(request, 'consultas/nome.html')
+
+@login_required
+def consulta_matricula(request):
+    return render(request, 'consultas/matricula.html')
+
+@login_required
+def consulta_cpf(request):
+    return render(request, 'consultas/cpf.html')
+
+@login_required
+def gerenciar_usuarios(request):
+    return render(request, 'configuracoes/usuarios.html')
+
+@login_required
+def perfis_acesso(request):
+    return render(request, 'configuracoes/perfis.html')
+
+@login_required
+def opcoes_sistema(request):
+    return render(request, 'configuracoes/sistema.html')
+
+@login_required
+def backup_dados(request):
+    return render(request, 'utilitarios/backup.html')
+
+@login_required
+def visualizar_logs(request):
+    return render(request, 'utilitarios/logs.html')
+
+@login_required
+def ajuda_documentacao(request):
+    return render(request, 'utilitarios/ajuda.html')
+
+@login_required
+def perfil_usuario(request):
+    return render(request, 'perfil/usuario.html')
+
+@login_required
+def alterar_senha(request):
+    return render(request, 'perfil/alterar_senha.html')
+
+@login_required
+def preferencias_usuario(request):
+    return render(request, 'perfil/preferencias.html')
+
+def custom_logout(request):
+    logout(request)
+    return redirect('login')
