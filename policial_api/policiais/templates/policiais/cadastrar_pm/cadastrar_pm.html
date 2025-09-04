@@ -1,150 +1,120 @@
 {% extends "policiais/base.html" %}
+{% load static %}
 
 {% load widget_tweaks %}
 
 {% block title %}Cadastro de Policial{% endblock %}
 
 {% block extra_css %}
-<style>
-    .section-title {
-        border-bottom: 2px solid #0d6efd;
-        padding-bottom: 10px;
-        margin-bottom: 20px;
-        color: #0d6efd;
-    }
-    .form-section {
-        background-color: #f8f9fa;
-        padding: 20px;
-        border-radius: 8px;
-        margin-bottom: 25px;
-        border-left: 4px solid #0d6efd;
-    }
-    .required-field::after {
-        content: " *";
-        color: red;
-    }
-    .form-check-input {
-        margin-top: 0.3rem;
-    }
-    @media (max-width: 768px) {
-        .container {
-            padding: 15px;
-        }
-        .form-control {
-            font-size: 1rem;
-        }
-        .form-section {
-            padding: 15px;
-        }
-    }
-</style>
+
 {% endblock %}
 
 {% block content %}
 <div class="container-fluid">
-    <h1 class="text-center my-4">Formulário de Cadastro de Policial Militar</h1>
+    <h1 class="page-title"><i class="fas fa-users me-2"></i>Formulário de Cadastro de Policial Militar</h1>
     
     <form method="POST" class="bg-light p-4 rounded shadow-sm" enctype="multipart/form-data">
         {% csrf_token %}
         
-        <!-- Seção 1: Dados Militares -->
-        <div class="form-section">
-            <h3 class="section-title"><i class="fas fa-shield-alt me-2"></i>Dados Militares</h3>
-            <div class="row">
-                <div class="col-md-2 mb-3">
-                    <label for="{{ form.ord.id_for_label }}" class="form-label">Ordem</label>
-                    {{ form.ord|add_class:"form-control" }}
-                </div>
-                <div class="col-md-2 mb-3">
-                    <label for="{{ form.posto_grad.id_for_label }}" class="form-label required-field">Posto/Graduação</label>
-                    {{ form.posto_grad|add_class:"form-control" }}
-                </div>
-                <div class="col-md-2 mb-3">
-                    <label for="{{ form.quadro.id_for_label }}" class="form-label required-field">Quadro</label>
-                    {{ form.quadro|add_class:"form-control" }}
-                </div>
-                <div class="col-md-2 mb-3">
-                    <label for="{{ form.numero_barra.id_for_label }}" class="form-label">Número</label>
-                    {{ form.numero_barra|add_class:"form-control" }}
-                </div>
-                <div class="col-md-2 mb-3">
-                    <label for="{{ form.barra.id_for_label }}" class="form-label">Barra</label>
-                    {{ form.barra|add_class:"form-control" }}
-                </div>
-                <div class="col-md-2 mb-3">
-                    <label for="{{ form.matricula.id_for_label }}" class="form-label">Matrícula</label>
-                    {{ form.matricula|add_class:"form-control" }}
-                </div>
+    <div class="form-section">
+        <h3 class="section-title"><i class="fas fa-shield-alt me-2"></i>Dados Militares</h3>
+        
+        <!-- Linha 1: Identificação básica -->
+        <div class="row">
+            <div class="col-md-3 mb-3">
+                <label for="{{ form.posto_grad.id_for_label }}" class="form-label required-field">Posto/Graduação</label>
+                {{ form.posto_grad|add_class:"form-control" }}
             </div>
-
-            <div class="row">
-                <div class="col-md-4 mb-3">
-                    <label for="{{ form.nome_guerra.id_for_label }}" class="form-label required-field">Nome de Guerra</label>
-                    {{ form.nome_guerra|add_class:"form-control" }}
-                </div>
-                <div class="col-md-8 mb-3">
-                    <label for="{{ form.nome_completo.id_for_label }}" class="form-label required-field">Nome Completo</label>
-                    {{ form.nome_completo|add_class:"form-control" }}
-                </div>
+            <div class="col-md-3 mb-3">
+                <label for="{{ form.quadro.id_for_label }}" class="form-label required-field">Quadro</label>
+                {{ form.quadro|add_class:"form-control" }}
             </div>
-
-            <div class="row">
-
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.id_ci_pmma.id_for_label }}" class="form-label">ID CI PMMA</label>
-                    {{ form.id_ci_pmma|add_class:"form-control" }}
-                </div>
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.area.id_for_label }}" class="form-label">Área</label>
-                    {{ form.area|add_class:"form-control" }}
-                </div>
+            <div class="col-md-3 mb-3">
+                <label for="{{ form.matricula.id_for_label }}" class="form-label">Matrícula</label>
+                {{ form.matricula|add_class:"form-control" }}
             </div>
-
-            <div class="row">
-                <div class="col-md-4 mb-3">
-                    <label for="{{ form.upm.id_for_label }}" class="form-label">UPM</label>
-                    {{ form.upm|add_class:"form-control" }}
-                </div>
-                <div class="col-md-4 mb-3">
-                    <label for="{{ form.upm_classificado.id_for_label }}" class="form-label">UPM Classificado</label>
-                    {{ form.upm_classificado|add_class:"form-control" }}
-                </div>
-                <div class="col-md-4 mb-3">
-                    <label for="{{ form.upm_servindo.id_for_label }}" class="form-label">UPM Servindo</label>
-                    {{ form.upm_servindo|add_class:"form-control" }}
-                </div>
-            </div>
-
-            <div class="row">
-                <div class="col-md-4 mb-3">
-                    <label for="{{ form.municipio.id_for_label }}" class="form-label">Município</label>
-                    {{ form.municipio|add_class:"form-control" }}
-                </div>
-                <div class="col-md-4 mb-3">
-                    <label for="{{ form.situacao.id_for_label }}" class="form-label">Situação</label>
-                    {{ form.situacao|add_class:"form-control" }}
-                </div>
-                <div class="col-md-4 mb-3">
-                    <label for="{{ form.atividade.id_for_label }}" class="form-label">Atividade</label>
-                    {{ form.atividade|add_class:"form-control" }}
-                </div>
-            </div>
-
-            <div class="row">
-                <div class="col-md-4 mb-3">
-                    <label for="{{ form.destino.id_for_label }}" class="form-label">Destino</label>
-                    {{ form.destino|add_class:"form-control" }}
-                </div>
-                <div class="col-md-4 mb-3">
-                    <label for="{{ form.local.id_for_label }}" class="form-label">Local</label>
-                    {{ form.local|add_class:"form-control" }}
-                </div>
-                <div class="col-md-4 mb-3">
-                    <label for="{{ form.comportamento.id_for_label }}" class="form-label">Comportamento</label>
-                    {{ form.comportamento|add_class:"form-control" }}
-                </div>
+            <div class="col-md-3 mb-3">
+                <label for="{{ form.id_ci_pmma.id_for_label }}" class="form-label">ID CI PMMA</label>
+                {{ form.id_ci_pmma|add_class:"form-control" }}
             </div>
         </div>
+
+        <!-- Linha 2: Número/Barra e Área -->
+        <div class="row">
+            <div class="col-md-2 mb-3">
+                <label for="{{ form.numero_barra.id_for_label }}" class="form-label">Número</label>
+                {{ form.numero_barra|add_class:"form-control" }}
+            </div>
+            <div class="col-md-2 mb-3">
+                <label for="{{ form.barra.id_for_label }}" class="form-label">Barra</label>
+                {{ form.barra|add_class:"form-control" }}
+            </div>
+            <div class="col-md-4 mb-3">
+                <label for="{{ form.area.id_for_label }}" class="form-label">Área</label>
+                {{ form.area|add_class:"form-control" }}
+            </div>
+            <div class="col-md-4 mb-3">
+                <label for="{{ form.municipio.id_for_label }}" class="form-label">Município</label>
+                {{ form.municipio|add_class:"form-control" }}
+            </div>
+        </div>
+
+        <!-- Linha 3: Nomes -->
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label for="{{ form.nome_guerra.id_for_label }}" class="form-label required-field">Nome de Guerra</label>
+                {{ form.nome_guerra|add_class:"form-control" }}
+            </div>
+            <div class="col-md-8 mb-3">
+                <label for="{{ form.nome_completo.id_for_label }}" class="form-label required-field">Nome Completo</label>
+                {{ form.nome_completo|add_class:"form-control" }}
+            </div>
+        </div>
+
+        <!-- Linha 4: UPMs -->
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label for="{{ form.upm.id_for_label }}" class="form-label">UPM</label>
+                {{ form.upm|add_class:"form-control" }}
+            </div>
+            <div class="col-md-4 mb-3">
+                <label for="{{ form.upm_classificado.id_for_label }}" class="form-label">UPM Classificado</label>
+                {{ form.upm_classificado|add_class:"form-control" }}
+            </div>
+            <div class="col-md-4 mb-3">
+                <label for="{{ form.upm_servindo.id_for_label }}" class="form-label">UPM Servindo</label>
+                {{ form.upm_servindo|add_class:"form-control" }}
+            </div>
+        </div>
+
+        <!-- Linha 5: Situação e Status -->
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label for="{{ form.situacao.id_for_label }}" class="form-label">Situação</label>
+                {{ form.situacao|add_class:"form-control" }}
+            </div>
+            <div class="col-md-4 mb-3">
+                <label for="{{ form.atividade.id_for_label }}" class="form-label">Atividade</label>
+                {{ form.atividade|add_class:"form-control" }}
+            </div>
+            <div class="col-md-4 mb-3">
+                <label for="{{ form.comportamento.id_for_label }}" class="form-label">Comportamento</label>
+                {{ form.comportamento|add_class:"form-control" }}
+            </div>
+        </div>
+
+        <!-- Linha 6: Localização -->
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label for="{{ form.destino.id_for_label }}" class="form-label">Destino</label>
+                {{ form.destino|add_class:"form-control" }}
+            </div>
+            <div class="col-md-6 mb-3">
+                <label for="{{ form.local.id_for_label }}" class="form-label">Local</label>
+                {{ form.local|add_class:"form-control" }}
+            </div>
+        </div>
+    </div>
 
         <!-- Seção 2: Datas Importantes -->
         <div class="form-section">
@@ -155,12 +125,75 @@
                     {{ form.inclusao|add_class:"form-control" }}
                 </div>
                 <div class="col-md-4 mb-3">
-                    <label for="{{ form.data_ultima_promocao.id_for_label }}" class="form-label">Data Última Promoção</label>
-                    {{ form.data_ultima_promocao|add_class:"form-control" }}
-                </div>
-                <div class="col-md-4 mb-3">
                     <label for="{{ form.nascimento.id_for_label }}" class="form-label required-field">Data de Nascimento</label>
                     {{ form.nascimento|add_class:"form-control" }}
+                </div>
+            </div>
+        </div>
+
+
+
+                <!-- Seção: Datas de Promoção -->
+        <div class="form-section">
+            <h3 class="section-title"><i class="fas fa-star me-2"></i>Datas de Promoção</h3>
+            
+            <!-- Praças -->
+            <h5 class="mt-3 mb-3 text-primary">Praças</h5>
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label for="{{ form.data_promocao_cabo.id_for_label }}" class="form-label">Promoção a Cabo</label>
+                    {{ form.data_promocao_cabo|add_class:"form-control" }}
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="{{ form.data_promocao_3_sargento.id_for_label }}" class="form-label">Promoção a 3º Sargento</label>
+                    {{ form.data_promocao_3_sargento|add_class:"form-control" }}
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="{{ form.data_promocao_2_sargento.id_for_label }}" class="form-label">Promoção a 2º Sargento</label>
+                    {{ form.data_promocao_2_sargento|add_class:"form-control" }}
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="{{ form.data_promocao_1_sargento.id_for_label }}" class="form-label">Promoção a 1º Sargento</label>
+                    {{ form.data_promocao_1_sargento|add_class:"form-control" }}
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label for="{{ form.data_promocao_subtenente.id_for_label }}" class="form-label">Promoção a Subtenente</label>
+                    {{ form.data_promocao_subtenente|add_class:"form-control" }}
+                </div>
+            </div>
+            
+            <!-- Oficiais -->
+            <h5 class="mt-4 mb-3 text-primary">Oficiais</h5>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label for="{{ form.data_promocao_2_tenente.id_for_label }}" class="form-label">Promoção a 2º Tenente</label>
+                    {{ form.data_promocao_2_tenente|add_class:"form-control" }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="{{ form.data_promocao_1_tenente.id_for_label }}" class="form-label">Promoção a 1º Tenente</label>
+                    {{ form.data_promocao_1_tenente|add_class:"form-control" }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="{{ form.data_promocao_capitao.id_for_label }}" class="form-label">Promoção a Capitão</label>
+                    {{ form.data_promocao_capitao|add_class:"form-control" }}
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label for="{{ form.data_promocao_major.id_for_label }}" class="form-label">Promoção a Major</label>
+                    {{ form.data_promocao_major|add_class:"form-control" }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="{{ form.data_promocao_tenente_coronel.id_for_label }}" class="form-label">Promoção a Tenente-Coronel</label>
+                    {{ form.data_promocao_tenente_coronel|add_class:"form-control" }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="{{ form.data_promocao_coronel.id_for_label }}" class="form-label">Promoção a Coronel</label>
+                    {{ form.data_promocao_coronel|add_class:"form-control" }}
                 </div>
             </div>
         </div>

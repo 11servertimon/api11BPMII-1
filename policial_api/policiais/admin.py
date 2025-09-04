@@ -3,7 +3,7 @@ from .models import Policial
 
 class PolicialAdmin(admin.ModelAdmin):
     # Definindo os campos a serem exibidos na listagem do painel
-    list_display = ('ord', 'posto_grad', 'quadro', 'numero_barra', 'barra', 'nome_guerra', 'campo_juncao', 'situacao', 'atividade', 'data_ultima_promocao')
+    list_display = ('posto_grad', 'quadro', 'numero_barra', 'barra', 'nome_guerra', 'campo_juncao', 'situacao', 'atividade')
     
     # Permitindo a busca por alguns campos
     search_fields = ('posto_grad', 'quadro', 'nome_guerra', 'campo_juncao', 'matricula', 'cpf')
@@ -17,7 +17,7 @@ class PolicialAdmin(admin.ModelAdmin):
     # Exibição dos campos no formulário de criação/edição
     fieldsets = (
         (None, {
-            'fields': ('ord', 'area', 'upm', 'municipio', 'posto_grad', 'quadro', 'numero_barra', 'barra', 'nome_guerra', 'nome_completo', 'campo_juncao')
+            'fields': ('area', 'upm', 'municipio', 'posto_grad', 'quadro', 'numero_barra', 'barra', 'nome_guerra', 'nome_completo', 'campo_juncao')
         }),
         ('Dados Pessoais', {
             'fields': ('cpf', 'nascimento', 'sexo', 'naturalidade', 'estado_civil', 'pai', 'mae', 'grau_instrucao', 'curso', 'habilidades', 'idioma')
@@ -35,7 +35,7 @@ class PolicialAdmin(admin.ModelAdmin):
             'fields': ('camiseta', 'gandola', 'calca', 'pe', 'cobertura')
         }),
         ('Dados de Inclusão e Promoção', {
-            'fields': ('inclusao', 'data_ultima_promocao')
+            'fields': ('inclusao',)  # ✅ CORRETO - com vírgula para criar tupla
         })
     )
 

@@ -34,7 +34,7 @@ from .views import (
 urlpatterns = [
     # Redirecionamento para a página de login
     path('', views.login_view, name='login'),  # Página de Login ao acessar a raiz
-    path('dashboard/', views.dashboard_view, name='dashboard'),
+    path('dashboard/', views.dashboard, name='dashboard'),
     
     # API endpoints
     path('api/v1/policiais/', PolicialListCreateView.as_view(), name='policial-list-create'),

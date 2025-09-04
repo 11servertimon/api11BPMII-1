@@ -74,8 +74,95 @@ class CheckPasswordChangeView(APIView):
         except UserProfile.DoesNotExist:
             return Response({"must_change_password": False})
         
-def dashboard_view(request):
-    return render(request, 'frontend/pages/dashboard.html')
+from django.shortcuts import render
+from django.db.models import Count, Q
+from django.contrib.auth.decorators import login_required
+from .models import Policial
+
+@login_required
+def dashboard(request):
+    print("Acessando a dashboard")  # Debug
+    # Dados gerais
+    total_militares = Policial.objects.count()
+    militares_ativos = Policial.objects.filter(ativo=True).count()
+    militares_inativos = total_militares - militares_ativos
+    
+    # Distribuição por posto/graduação - tratamento para valores nulos
+    distribuicao_posto = Policial.objects.values('posto_grad').annotate(
+        total=Count('id')
+    ).order_by('posto_grad')
+    
+    # Converter para lista e tratar valores None
+    distribuicao_posto_list = []
+    for item in distribuicao_posto:
+        item['posto_grad'] = item['posto_grad'] or 'Não informado'
+        distribuicao_posto_list.append(item)
+    
+    # Distribuição por situação - tratamento similar
+    distribuicao_situacao = Policial.objects.values('situacao').annotate(
+        total=Count('id')
+    ).order_by('situacao')
+    
+    distribuicao_situacao_list = []
+    for item in distribuicao_situacao:
+        item['situacao'] = item['situacao'] or 'Não informado'
+        distribuicao_situacao_list.append(item)
+    
+    # Distribuição por quadro
+    distribuicao_quadro = Policial.objects.values('quadro').annotate(
+        total=Count('id')
+    ).order_by('quadro')
+    
+    distribuicao_quadro_list = []
+    for item in distribuicao_quadro:
+        item['quadro'] = item['quadro'] or 'Não informado'
+        distribuicao_quadro_list.append(item)
+    
+    # Distribuição por UPM
+    distribuicao_upm = Policial.objects.values('upm').annotate(
+        total=Count('id')
+    ).exclude(upm__isnull=True).exclude(upm='').order_by('-total')[:10]
+    
+    # Militares que precisam atualizar documentação
+    from datetime import date
+    hoje = date.today()
+    documentos_vencidos = Policial.objects.filter(
+        Q(cnh_validade__lt=hoje) | Q(cnh_validade__isnull=True)
+    ).count()
+    
+    # Últimos militares cadastrados
+    ultimos_cadastrados = Policial.objects.all().order_by('-inclusao')[:5]
+    
+    # Contagem por tipo sanguíneo
+    distribuicao_sangue = Policial.objects.values('sangue').annotate(
+        total=Count('id')
+    ).order_by('sangue')
+    
+    distribuicao_sangue_list = []
+    for item in distribuicao_sangue:
+        item['sangue'] = item['sangue'] or 'Não informado'
+        distribuicao_sangue_list.append(item)
+    
+    context = {
+        'total_militares': total_militares,
+        'militares_ativos': militares_ativos,
+        'militares_inativos': militares_inativos,
+        'distribuicao_posto': distribuicao_posto_list,
+        'distribuicao_situacao': distribuicao_situacao_list,
+        'distribuicao_quadro': distribuicao_quadro_list,
+        'distribuicao_upm': list(distribuicao_upm),
+        'documentos_vencidos': documentos_vencidos,
+        'ultimos_cadastrados': ultimos_cadastrados,
+        'distribuicao_sangue': distribuicao_sangue_list,
+    }
+    
+    # DEBUG: Verifique os dados no console
+    print("DEBUG - Dados da dashboard:")
+    print(f"Total militares: {total_militares}")
+    print(f"Distribuição posto: {distribuicao_posto_list}")
+    print(f"Distribuição situação: {distribuicao_situacao_list}")
+    
+    return render(request, 'policiais/dashboard.html', context)
 
 from django.contrib.auth import authenticate, login
 from django.shortcuts import render, redirect
@@ -131,11 +218,46 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 
 # Views básicas para as páginas (você pode implementar a lógica depois)
+from django.db.models import Case, When, Value, IntegerField
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.shortcuts import render
+from .models import Policial
+
 @login_required
 def listar_policiais(request):
     print("Acessando a view de listagem de policiais")  # Debug
-    # Obter todos os policiais
-    policiais_list = Policial.objects.all().order_by('ord', 'posto_grad', 'nome_guerra')
+    
+    # Definir a ordem hierárquica dos postos/graduações
+    hierarquia = {
+        'CEL': 1,      # Coronel (maior posto)
+        'TC': 2,       # Tenente Coronel
+        'MAJ': 3,      # Major
+        'CAP': 4,      # Capitão
+        '2º TEN': 5,   # 2º Tenente
+        '1º TEN': 6,   # 1º Tenente
+        '1º SGT': 7,   # 1º Sargento
+        '2º SGT': 8,   # 2º Sargento
+        '3º SGT': 9,   # 3º Sargento
+        'CB': 10,      # Cabo
+        'SD': 11,      # Soldado (menor posto)
+    }
+    
+    # Criar as condições para ordenação hierárquica
+    when_conditions = [
+        When(posto_grad=posto, then=Value(prioridade))
+        for posto, prioridade in hierarquia.items()
+    ]
+    
+    # Obter todos os policiais ordenados por hierarquia e depois por nome_guerra
+    policiais_list = Policial.objects.annotate(
+        hierarquia_ordem=Case(
+            *when_conditions,
+            default=Value(99),  # Valor alto para postos não listados (ficam no final)
+            output_field=IntegerField()
+        )
+    ).order_by('hierarquia_ordem', 'nome_guerra')
+    
     print(f"Número total de policiais: {policiais_list.count()}")  # Debug
     
     # Configurar paginação
@@ -147,7 +269,6 @@ def listar_policiais(request):
         'policiais': policiais,
     }
     return render(request, 'policiais/listar_policiais/listar_policiais.html', context)
-
 @login_required
 def importar_militares(request):
     return render(request, 'militares/importar.html')
