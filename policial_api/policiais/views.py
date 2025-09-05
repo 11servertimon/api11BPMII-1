@@ -12,6 +12,11 @@ from .serializers import ChangePasswordSerializer
 from django.contrib.auth import update_session_auth_hash
 from .models import UserProfile
 from django.shortcuts import render
+from rest_framework.authentication import TokenAuthentication
+from django.contrib.auth import authenticate, login
+from django.shortcuts import render, redirect
+from django.contrib.auth import logout
+from django.contrib.auth.decorators import login_required
 
 class PolicialListCreateView(generics.ListCreateAPIView):
     queryset = Policial.objects.all()
@@ -28,15 +33,15 @@ class PolicialListCreateView(generics.ListCreateAPIView):
 class PolicialDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Policial.objects.all()
     serializer_class = PolicialSerializer
-    permission_classes = [IsAdminUser]
-    permission_classes = [IsAuthenticated]
+    authentication_classes = [TokenAuthentication]  # Confirma que o token é utilizado
+    permission_classes = [IsAuthenticated]  # Pode ser alterado para permitir qualquer usuário autenticado
 
-    @swagger_auto_schema(
-        operation_description="Obtém, atualiza ou deleta um policial específico",
-        responses={200: PolicialSerializer, 404: "Not Found", 400: "Bad Request"}
-    )
-    def get(self, request, *args, **kwargs):
-        return super().get(request, *args, **kwargs)
+    def delete(self, request, *args, **kwargs):
+        user = request.user
+        print(f"Usuário autenticado: {user.username}, Admin: {user.is_staff}")  # Verifica se é admin
+        return super().delete(request, *args, **kwargs)
+
+
 
 class ChangePasswordView(APIView):
     permission_classes = [IsAuthenticated]
@@ -178,7 +183,7 @@ def login_view(request):
             try:
                 profile = UserProfile.objects.get(user=user)
                 if profile.must_change_password:
-                    return redirect('login/change-password.html')  # Redireciona para a página de troca de senha
+                    return redirect('/dashboard')  # Redireciona para a página de troca de senha
                 else:
                     return redirect('dashboard')  # Redireciona para o dashboard
             except UserProfile.DoesNotExist:
@@ -210,9 +215,31 @@ def cadastrar_pm(request):
 
     return render(request, 'policiais/cadastrar_pm/cadastrar_pm.html', {'form': form})
 
+@login_required
+def cadastrar_ou_editar_pm(request, id=None):
+    if id:
+        # Editar um policial existente
+        policial = get_object_or_404(Policial, id=id)
+    else:
+        # Criar um novo policial
+        policial = None
+
+    if request.method == 'POST':
+        form = PolicialForm(request.POST, instance=policial)
+        if form.is_valid():
+            form.save()
+            return HttpResponseRedirect(reverse('listar_policiais'))  # Redireciona para a lista de policiais
+    else:
+        form = PolicialForm(instance=policial)
+
+    return render(request, 'policiais/cadastrar_pm/cadastrar_pm.html', {'form': form})
+
+
 
 # Adicione estas views ao seu arquivo views.py existente
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
+from django.http import HttpResponseRedirect
+from django.urls import reverse
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator

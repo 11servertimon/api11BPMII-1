@@ -28,13 +28,19 @@ from .views import (
     perfil_usuario,
     alterar_senha,
     preferencias_usuario,
-    custom_logout
+    custom_logout,
+    cadastrar_ou_editar_pm
 )
 
 urlpatterns = [
     # Redirecionamento para a página de login
     path('', views.login_view, name='login'),  # Página de Login ao acessar a raiz
     path('dashboard/', views.dashboard, name='dashboard'),
+
+    # Alteração de path para editar um policial
+    path('cadastrar_ou_editar_pm/', views.cadastrar_ou_editar_pm, name='cadastrar_pm'),  # Para criar um policial
+    path('cadastrar_ou_editar_pm/<int:id>/', views.cadastrar_ou_editar_pm, name='editar_pm'),  # Para editar um policial
+
     
     # API endpoints
     path('api/v1/policiais/', PolicialListCreateView.as_view(), name='policial-list-create'),

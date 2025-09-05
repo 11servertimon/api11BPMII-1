@@ -1,0 +1,123 @@
+{% extends "policiais/base.html" %}
+{% load static %}
+{% load widget_tweaks %}
+
+{% block title %}Edição de Policial{% endblock %}
+
+{% block extra_css %}
+
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="page-title"><i class="fas fa-users me-2"></i>Formulário de Edição de Policial Militar</h1>
+    
+    <form method="POST" class="bg-light p-4 rounded shadow-sm" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        <!-- Se o policial já existir, o campo será preenchido com os dados existentes -->
+        <div class="form-section">
+            <h3 class="section-title"><i class="fas fa-shield-alt me-2"></i>Dados Militares</h3>
+
+            <!-- Linha 1: Identificação básica -->
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label for="{{ form.posto_grad.id_for_label }}" class="form-label required-field">Posto/Graduação</label>
+                    {{ form.posto_grad|add_class:"form-control" }}
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="{{ form.quadro.id_for_label }}" class="form-label required-field">Quadro</label>
+                    {{ form.quadro|add_class:"form-control" }}
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="{{ form.matricula.id_for_label }}" class="form-label">Matrícula</label>
+                    {{ form.matricula|add_class:"form-control" }}
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="{{ form.id_ci_pmma.id_for_label }}" class="form-label">ID CI PMMA</label>
+                    {{ form.id_ci_pmma|add_class:"form-control" }}
+                </div>
+            </div>
+
+            <!-- Linha 2: Número/Barra e Área -->
+            <div class="row">
+                <div class="col-md-2 mb-3">
+                    <label for="{{ form.numero_barra.id_for_label }}" class="form-label">Número</label>
+                    {{ form.numero_barra|add_class:"form-control" }}
+                </div>
+                <div class="col-md-2 mb-3">
+                    <label for="{{ form.barra.id_for_label }}" class="form-label">Barra</label>
+                    {{ form.barra|add_class:"form-control" }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="{{ form.area.id_for_label }}" class="form-label">Área</label>
+                    {{ form.area|add_class:"form-control" }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="{{ form.municipio.id_for_label }}" class="form-label">Município</label>
+                    {{ form.municipio|add_class:"form-control" }}
+                </div>
+            </div>
+
+            <!-- Demais campos continuam da mesma forma -->
+
+        </div>
+
+        <!-- Seção 2: Datas Importantes -->
+        <div class="form-section">
+            <h3 class="section-title"><i class="fas fa-calendar-alt me-2"></i>Datas Importantes</h3>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label for="{{ form.inclusao.id_for_label }}" class="form-label">Data de Inclusão</label>
+                    {{ form.inclusao|add_class:"form-control" }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="{{ form.nascimento.id_for_label }}" class="form-label required-field">Data de Nascimento</label>
+                    {{ form.nascimento|add_class:"form-control" }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Restante do formulário será igual ao 'cadastrar_pm.html' com os campos preenchidos. -->
+        
+        <!-- Botões de Ação -->
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-save me-2"></i>Salvar Edição
+                </button>
+            </div>
+            <div class="col-md-6">
+                <a href="{% url 'listar_policiais' %}" class="btn btn-secondary w-100">
+                    <i class="fas fa-times me-2"></i>Cancelar
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Script para melhorar a experiência do usuário
+    document.addEventListener('DOMContentLoaded', function() {
+        // Adiciona máscaras aos campos
+        const cpfField = document.getElementById('{{ form.cpf.id_for_label }}');
+        if (cpfField) {
+            cpfField.addEventListener('input', function(e) {
+                let value = e.target.value.replace(/\D/g, '');
+                if (value.length > 11) value = value.slice(0, 11);
+                
+                if (value.length > 9) {
+                    value = value.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+                } else if (value.length > 6) {
+                    value = value.replace(/(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
+                } else if (value.length > 3) {
+                    value = value.replace(/(\d{3})(\d+)/, '$1.$2');
+                }
+                e.target.value = value;
+            });
+        }
+    });
+</script>
+{% endblock %}

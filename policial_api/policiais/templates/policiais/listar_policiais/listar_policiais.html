@@ -44,6 +44,9 @@
 {% endblock %}
 
 {% block content %}
+<!-- Token CSRF para requisições AJAX -->
+<input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="page-title"><i class="fas fa-users me-2"></i>Lista de Policiais Militares</h1>
@@ -68,8 +71,9 @@
                 </thead>
                 <tbody>
                     {% for policial in policiais %}
-                    <tr>
-                        <td>{{ policial.ord|default:"-" }}</td>
+                    <!-- ADICIONE data-id AQUI -->
+                    <tr data-id="{{ policial.id }}">
+                        <td>{{ policiais.start_index|add:forloop.counter0 }}º</td>
                         <td>
                             <span class="badge bg-primary status-badge">{{ policial.posto_grad|default:"-" }}</span>
                         </td>
@@ -90,13 +94,18 @@
                             {% endif %}
                         </td>
                         <td class="action-buttons">
-                            <a href="#" class="btn btn-sm btn-info" title="Visualizar">
+                            <a href="#" class="btn btn-sm btn-info btn-visualizar" title="Visualizar">
                                 <i class="fas fa-eye"></i>
                             </a>
-                            <a href="#" class="btn btn-sm btn-warning" title="Editar">
-                                <i class="fas fa-edit"></i>
-                            </a>
-                            <a href="#" class="btn btn-sm btn-danger" title="Excluir">
+                        <a href="{% url 'editar_pm' policial.id %}" class="btn btn-sm btn-warning btn-editar" title="Editar">
+                            <i class="fas fa-edit"></i>
+                        </a>
+
+
+
+
+
+                            <a href="#" class="btn btn-sm btn-danger btn-excluir" title="Excluir">
                                 <i class="fas fa-trash-alt"></i>
                             </a>
                         </td>
@@ -152,25 +161,379 @@
         {% endif %}
     </div>
 </div>
+
+<!-- Modal para Visualizar -->
+<div class="modal fade" id="visualizarModal" tabindex="-1" aria-labelledby="visualizarModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="visualizarModalLabel">Detalhes do Policial Militar</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="visualizarModalBody">
+                <!-- Conteúdo será preenchido via JavaScript -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Editar -->
+<div class="modal fade" id="editarModal" tabindex="-1" aria-labelledby="editarModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title" id="editarModalLabel">Editar Policial Militar</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="editarModalBody">
+                <!-- Formulário será preenchido via JavaScript -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="salvarEdicao">Salvar Alterações</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Confirmação de Exclusão -->
+<div class="modal fade" id="confirmarExclusaoModal" tabindex="-1" aria-labelledby="confirmarExclusaoModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="confirmarExclusaoModalLabel">Confirmar Exclusão</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Tem certeza que deseja excluir este policial militar?</p>
+                <p class="fw-bold" id="nomePolicialExcluir"></p>
+                <p class="text-muted">Esta ação não pode ser desfeita.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="confirmarExclusao">Excluir</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast para feedback -->
+<div class="toast-container position-fixed top-0 end-0 p-3">
+    <div id="liveToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="toast-header">
+            <strong class="me-auto" id="toastTitle">Sistema</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+        <div class="toast-body" id="toastMessage">
+            Operação realizada com sucesso.
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // Adicione funcionalidades JavaScript aqui se necessário
-        console.log('Página de listagem de policiais carregada');
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Script carregado - iniciando configuração dos botões');
+    
+    // Elementos DOM
+    const visualizarModal = new bootstrap.Modal(document.getElementById('visualizarModal'));
+    const editarModal = new bootstrap.Modal(document.getElementById('editarModal'));
+    const confirmarExclusaoModal = new bootstrap.Modal(document.getElementById('confirmarExclusaoModal'));
+    const toastEl = document.getElementById('liveToast');
+    const toast = new bootstrap.Toast(toastEl);
+    // Passando o token da autenticação para o JavaScript (Django injeta esse valor no contexto)
+    const apiToken = "{{ request.user.auth_token.key }}"; // Token gerado manualmente
+    // Variáveis globais
+    let policialAtualId = null;
+    let csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    
+    // Função para mostrar mensagens de feedback
+    function showToast(title, message, type = 'success') {
+        const toastTitle = document.getElementById('toastTitle');
+        const toastMessage = document.getElementById('toastMessage');
         
-        // Exemplo: Confirmação para exclusão
-        const deleteButtons = document.querySelectorAll('.btn-danger');
-        deleteButtons.forEach(button => {
-            button.addEventListener('click', function(e) {
+        toastTitle.textContent = title;
+        toastMessage.textContent = message;
+        
+        // Alterar cor conforme o tipo
+        const header = toastEl.querySelector('.toast-header');
+        header.className = 'toast-header';
+        
+        if (type === 'error') {
+            header.classList.add('bg-danger', 'text-white');
+        } else if (type === 'warning') {
+            header.classList.add('bg-warning', 'text-dark');
+        } else if (type === 'info') {
+            header.classList.add('bg-info', 'text-white');
+        } else {
+            header.classList.add('bg-success', 'text-white');
+        }
+        
+        toast.show();
+    }
+    
+    // Função para buscar dados detalhados de um policial
+    async function fetchPolicialDetalhes(id) {
+        try {
+            console.log('Buscando detalhes do policial ID:', id);
+            const response = await fetch(`/api/v1/policiais/${id}/`, {
+                method: 'GET',  // Método GET para pegar os dados do policial
+                headers: {
+                    'Authorization': `Token ${apiToken}`,  // Passando o token
+                    'X-CSRFToken': csrfToken,  // Token CSRF
+                }
+            });
+            if (!response.ok) {
+                throw new Error('Erro ao buscar dados do policial');
+            }
+            return await response.json();
+        } catch (error) {
+            console.error('Erro:', error);
+            showToast('Erro', 'Não foi possível carregar os dados do policial.', 'error');
+            throw error;
+        }
+    }
+
+    
+    // Função para formatar dados para exibição
+    function formatarDados(dados) {
+        console.log('Formatando dados:', dados);
+        
+        const formatMap = {
+            'ativo': value => value ? 'Ativo' : 'Inativo',
+            'data_nascimento': value => value ? new Date(value).toLocaleDateString('pt-BR') : 'Não informado',
+            'cnh_validade': value => value ? new Date(value).toLocaleDateString('pt-BR') : 'Não informado',
+            'default': value => value || 'Não informado'
+        };
+        
+        const campos = [
+            { label: 'Posto/Graduação', key: 'posto_grad' },
+            { label: 'Quadro', key: 'quadro' },
+            { label: 'Número/Barra', key: 'numero_barra' },
+            { label: 'Nome de Guerra', key: 'nome_guerra' },
+            { label: 'Nome Completo', key: 'nome_completo' },
+            { label: 'CPF', key: 'cpf' },
+            { label: 'RG', key: 'rg' },
+            { label: 'Data de Nascimento', key: 'data_nascimento' },
+            { label: 'Naturalidade', key: 'naturalidade' },
+            { label: 'Estado Civil', key: 'estado_civil' },
+            { label: 'Status', key: 'ativo', format: formatMap.ativo }
+        ];
+        
+        let html = '<div class="row">';
+        
+        campos.forEach(campo => {
+            const value = dados[campo.key];
+            const formatFunction = campo.format || formatMap.default;
+            const formattedValue = formatFunction(value);
+            
+            html += `
+                <div class="col-md-6 mb-2">
+                    <strong>${campo.label}:</strong> ${formattedValue}
+                </div>
+            `;
+        });
+        
+        html += '</div>';
+        return html;
+    }
+    
+
+    
+    // Função para atualizar a linha da tabela após edição
+    function atualizarLinhaTabela(id, dados) {
+        const linha = document.querySelector(`tr[data-id="${id}"]`);
+        if (!linha) {
+            console.error('Linha não encontrada para ID:', id);
+            return;
+        }
+        
+        // Atualizar os dados na linha
+        linha.querySelector('td:nth-child(2)').innerHTML = `
+            <span class="badge bg-primary status-badge">${dados.posto_grad || '-'}</span>
+        `;
+        linha.querySelector('td:nth-child(3)').textContent = dados.quadro || '-';
+        linha.querySelector('td:nth-child(4)').textContent = dados.numero_barra || '-';
+        linha.querySelector('td:nth-child(5)').textContent = dados.nome_guerra || '-';
+        linha.querySelector('td:nth-child(6)').innerHTML = `
+            <span class="badge ${dados.ativo ? 'bg-success' : 'bg-secondary'} status-badge">
+                ${dados.ativo ? 'Ativo' : 'Inativo'}
+            </span>
+        `;
+    }
+    
+    // Configurar event listeners para os botões
+    function configurarBotoes() {
+        console.log('Configurando botões...');
+        
+        // Botão Visualizar
+        document.querySelectorAll('.btn-visualizar').forEach(btn => {
+            btn.addEventListener('click', async function(e) {
                 e.preventDefault();
-                if (confirm('Tem certeza que deseja excluir este policial?')) {
-                    // Aqui viria a lógica de exclusão
-                    alert('Funcionalidade de exclusão será implementada aqui.');
+                const tr = this.closest('tr');
+                const id = tr.dataset.id;
+                console.log('Clicou em visualizar, ID:', id);
+                
+                if (!id) {
+                    showToast('Erro', 'ID do policial não encontrado.', 'error');
+                    return;
+                }
+                
+                try {
+                    document.getElementById('visualizarModalBody').innerHTML = `
+                        <div class="text-center py-4">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Carregando...</span>
+                            </div>
+                            <p class="mt-2">Carregando dados...</p>
+                        </div>
+                    `;
+                    
+                    visualizarModal.show();
+                    
+                    const dados = await fetchPolicialDetalhes(id);
+                    document.getElementById('visualizarModalBody').innerHTML = formatarDados(dados);
+                    document.getElementById('visualizarModalLabel').textContent = `Detalhes: ${dados.nome_guerra || 'Policial Militar'}`;
+                    
+                } catch (error) {
+                    document.getElementById('visualizarModalBody').innerHTML = `
+                        <div class="alert alert-danger" role="alert">
+                            Erro ao carregar os dados do policial. Tente novamente.
+                        </div>
+                    `;
                 }
             });
         });
+        
+        // Botão Editar
+
+
+        
+        // Botão Excluir
+        document.querySelectorAll('.btn-excluir').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const tr = this.closest('tr');
+                policialAtualId = tr.dataset.id;
+                const nomeGuerra = tr.querySelector('td:nth-child(5)').textContent;
+                console.log('Clicou em excluir, ID:', policialAtualId);
+                
+                if (!policialAtualId) {
+                    showToast('Erro', 'ID do policial não encontrado.', 'error');
+                    return;
+                }
+                
+                document.getElementById('nomePolicialExcluir').textContent = nomeGuerra || 'Policial Militar';
+                confirmarExclusaoModal.show();
+            });
+        });
+    }
+    
+    // Event Listener para confirmar exclusão
+    document.getElementById('confirmarExclusao').addEventListener('click', async function() {
+        if (!policialAtualId) {
+            console.error('ID do policial não encontrado.');
+            return;
+        }
+
+        try {
+            // Verifique se o token está sendo enviado corretamente
+            // Supondo que o token esteja armazenado na variável apiToken
+            const response = await fetch(`/api/v1/policiais/${policialAtualId}/`, {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': `Token ${apiToken}`,  // Enviando o token gerado
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken,  // Token CSRF
+                },
+                credentials: 'same-origin',  // Para garantir o envio de cookies de sessão
+                });
+
+                if (!response.ok) {
+                console.log("Erro na exclusão", response.status, await response.text());
+                return;
+                }
+
+                console.log("Policial excluído com sucesso!");
+
+
+            if (response.ok) {
+                // Exclusão bem-sucedida
+                const tr = document.querySelector(`tr[data-id="${policialAtualId}"]`);
+                if (tr) tr.remove();
+
+                showToast('Sucesso', 'Policial militar excluído com sucesso.');
+                confirmarExclusaoModal.hide();
+
+                // Verificar se a tabela ficou vazia
+                if (document.querySelectorAll('tbody tr').length === 0) {
+                    document.querySelector('tbody').innerHTML = `
+                        <tr>
+                            <td colspan="7" class="text-center py-4">
+                                <i class="fas fa-exclamation-circle me-2"></i>Nenhum policial cadastrado.
+                            </td>
+                        </tr>
+                    `;
+                }
+            } else {
+                throw new Error('Erro ao excluir policial');
+            }
+        } catch (error) {
+            console.error('Erro:', error);
+            showToast('Erro', 'Não foi possível excluir o policial militar.', 'error');
+        }
     });
+
+
+    
+    // Event Listener para salvar edição
+    // Event Listener para salvar edição
+    document.getElementById('salvarEdicao').addEventListener('click', async function() {
+        if (!policialAtualId) return;
+        
+        const form = document.getElementById('formEditarPolicial');
+        const formData = new FormData(form);
+        const dados = Object.fromEntries(formData.entries());
+        
+        // Converter checkbox para booleano
+        dados.ativo = document.getElementById('ativo').checked;
+        
+        // Verifique se os dados estão sendo corretamente coletados
+        console.log('Dados enviados:', dados);
+        
+        try {
+            const response = await fetch(`/api/v1/policiais/${policialAtualId}/`, {
+                method: 'PUT',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(dados)
+            });
+            
+            if (response.ok) {
+                const dadosAtualizados = await response.json();
+                atualizarLinhaTabela(policialAtualId, dadosAtualizados);
+                showToast('Sucesso', 'Policial militar atualizado com sucesso.');
+                editarModal.hide();
+            } else {
+                const errorData = await response.json();
+                throw new Error(errorData.detail || 'Erro ao atualizar policial');
+            }
+        } catch (error) {
+            console.error('Erro:', error);
+            showToast('Erro', 'Não foi possível atualizar o policial militar.', 'error');
+        }
+    });
+
+    
+    // Inicializar a configuração dos botões
+    configurarBotoes();
+    console.log('Configuração dos botões concluída');
+});
 </script>
 {% endblock %}
