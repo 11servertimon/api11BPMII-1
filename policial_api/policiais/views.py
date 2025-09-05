@@ -17,6 +17,27 @@ from django.contrib.auth import authenticate, login
 from django.shortcuts import render, redirect
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
+# Adicione estas views ao seu arquivo views.py existente
+from django.shortcuts import render, redirect, get_object_or_404
+from django.http import HttpResponse, HttpResponseRedirect
+from django.urls import reverse
+from django.contrib.auth import logout
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+import csv
+import pandas as pd
+import json
+from openpyxl import Workbook
+from django.http import HttpResponse
+from openpyxl import Workbook
+from openpyxl.styles import Font, Alignment
+import tempfile
+import os
+from django.shortcuts import render
+from django.db.models import Count, Q
+from django.contrib.auth.decorators import login_required
+from .models import Policial
+
 
 class PolicialListCreateView(generics.ListCreateAPIView):
     queryset = Policial.objects.all()
@@ -79,10 +100,7 @@ class CheckPasswordChangeView(APIView):
         except UserProfile.DoesNotExist:
             return Response({"must_change_password": False})
         
-from django.shortcuts import render
-from django.db.models import Count, Q
-from django.contrib.auth.decorators import login_required
-from .models import Policial
+
 
 @login_required
 def dashboard(request):
@@ -236,13 +254,7 @@ def cadastrar_ou_editar_pm(request, id=None):
 
 
 
-# Adicione estas views ao seu arquivo views.py existente
-from django.shortcuts import render, redirect, get_object_or_404
-from django.http import HttpResponseRedirect
-from django.urls import reverse
-from django.contrib.auth import logout
-from django.contrib.auth.decorators import login_required
-from django.core.paginator import Paginator
+
 
 # Views básicas para as páginas (você pode implementar a lógica depois)
 from django.db.models import Case, When, Value, IntegerField
@@ -297,8 +309,133 @@ def listar_policiais(request):
     }
     return render(request, 'policiais/listar_policiais/listar_policiais.html', context)
 @login_required
-def importar_militares(request):
-    return render(request, 'militares/importar.html')
+def importar_dados(request):
+    if request.method == 'POST' and request.FILES['file']:
+        file = request.FILES['file']
+        file_type = request.POST.get('file_type')
+        message = None
+        
+        # Processamento de arquivos CSV
+        if file_type == 'csv':
+            try:
+                # Usando o módulo csv para ler o arquivo CSV
+                decoded_file = file.read().decode('utf-8')
+                csv_reader = csv.DictReader(decoded_file.splitlines())
+                
+                for row in csv_reader:
+                    # Supondo que os dados do CSV são compatíveis com o modelo
+                    Policial.objects.create(
+                        nome_guerra=row['Nome de Guerra'],
+                        posto_grad=row['Posto/Graduação'],
+                        quadro=row['Quadro'],
+                        numero_barra=row['Número/Barra'],
+                        ativo=row['Status'] == 'Ativo',  # Ajuste conforme o formato do CSV
+                    )
+                message = "Dados importados com sucesso!"
+            except Exception as e:
+                message = f"Erro ao importar o arquivo CSV: {e}"
+        
+        # Processamento de arquivos Excel (XLSX)
+        elif file_type == 'excel':
+            try:
+                # Usando pandas para ler o arquivo Excel
+                df = pd.read_excel(file)
+                
+                for _, row in df.iterrows():
+                    Policial.objects.create(
+                        nome_guerra=row['Nome de Guerra'],
+                        posto_grad=row['Posto/Graduação'],
+                        quadro=row['Quadro'],
+                        numero_barra=row['Número/Barra'],
+                        ativo=row['Status'] == 'Ativo',
+                    )
+                message = "Dados importados com sucesso!"
+            except Exception as e:
+                message = f"Erro ao importar o arquivo Excel: {e}"
+
+        # Processamento de arquivos JSON
+        elif file_type == 'json':
+            try:
+                # Usando o método json para carregar o arquivo JSON
+                data = json.load(file)
+                
+                for item in data:
+                    Policial.objects.create(
+                        nome_guerra=item['Nome de Guerra'],
+                        posto_grad=item['Posto/Graduação'],
+                        quadro=item['Quadro'],
+                        numero_barra=item['Número/Barra'],
+                        ativo=item['Status'] == 'Ativo',
+                    )
+                message = "Dados importados com sucesso!"
+            except Exception as e:
+                message = f"Erro ao importar o arquivo JSON: {e}"
+
+        else:
+            message = "Formato de arquivo inválido."
+
+        return render(request, 'policial/importar_dados', {'message': message})
+
+    return render(request, 'policiais/importar_dados/importar_dados.html')
+
+
+
+
+def exportar_dados(request):
+    try:
+        # 1. Buscar os dados do banco
+        policiais = Policial.objects.all()
+        
+        # 2. Criar o workbook do Excel
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Policiais Militares"
+        
+        # 3. Adicionar cabeçalhos
+        headers = ['Posto/Graduação', 'Quadro', 'Número/Barra', 'Nome de Guerra', 'Status']
+        for col_num, header in enumerate(headers, 1):
+            cell = ws.cell(row=1, column=col_num)
+            cell.value = header
+            cell.font = Font(bold=True)
+            cell.alignment = Alignment(horizontal='center')
+        
+        # 4. Adicionar dados
+        for row_num, policial in enumerate(policiais, 2):
+            ws.cell(row=row_num, column=1, value=policial.posto_grad or '')
+            ws.cell(row=row_num, column=2, value=policial.quadro or '')
+            ws.cell(row=row_num, column=3, value=f"{policial.numero_barra or ''}/{policial.barra or ''}")
+            ws.cell(row=row_num, column=4, value=policial.nome_guerra or '')
+            ws.cell(row=row_num, column=5, value='Ativo' if policial.ativo else 'Inativo')
+        
+        # 5. Ajustar largura das colunas
+        for column in ws.columns:
+            max_length = 0
+            column_letter = column[0].column_letter
+            for cell in column:
+                try:
+                    if len(str(cell.value)) > max_length:
+                        max_length = len(str(cell.value))
+                except:
+                    pass
+            adjusted_width = (max_length + 2)
+            ws.column_dimensions[column_letter].width = adjusted_width
+        
+        # 6. Criar resposta HTTP
+        response = HttpResponse(
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+        response['Content-Disposition'] = 'attachment; filename="policiais_militares.xlsx"'
+        
+        # 7. Salvar workbook na resposta
+        wb.save(response)
+        
+        return response
+        
+    except Exception as e:
+        # Em caso de erro, retornar uma resposta de erro
+        return HttpResponse(f"Erro ao exportar dados: {str(e)}", status=500)
+
+
 
 @login_required
 def exportar_militares(request):

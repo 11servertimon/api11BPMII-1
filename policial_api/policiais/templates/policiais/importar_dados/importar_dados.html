@@ -1,0 +1,40 @@
+{% extends "policiais/base.html" %}
+{% load static %}
+{% load widget_tweaks %}
+
+{% block title %}Edição de Policial{% endblock %}
+
+{% block extra_css %}
+
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Importar Dados</h2>
+    <p>Escolha o tipo de arquivo que deseja importar:</p>
+
+    <form method="POST" enctype="multipart/form-data" action="{% url 'importar_dados' %}">
+        {% csrf_token %}
+        
+        <div class="mb-3">
+            <label for="file" class="form-label">Escolha o arquivo para importar:</label>
+            <input type="file" class="form-control" id="file" name="file" accept=".csv, .xlsx, .xls, .json" required>
+        </div>
+        
+        <div class="mb-3">
+            <label for="file_type" class="form-label">Escolha o formato do arquivo:</label>
+            <select class="form-select" id="file_type" name="file_type" required>
+                <option value="csv">CSV</option>
+                <option value="excel">Excel (XLSX)</option>
+                <option value="json">JSON</option>
+            </select>
+        </div>
+        
+        <button type="submit" class="btn btn-primary">Importar</button>
+    </form>
+
+    {% if message %}
+    <div class="alert alert-info mt-4">{{ message }}</div>
+    {% endif %}
+</div>
+{% endblock %}
