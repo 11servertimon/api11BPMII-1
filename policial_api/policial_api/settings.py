@@ -90,9 +90,7 @@ import os
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [
-            os.path.join(BASE_DIR, 'policiais/templates'),  # Certifique-se de que esse diretório esteja correto
-        ],
+        'DIRS': [os.path.join(BASE_DIR, 'policiais', 'templates')],  # Corrigido para o caminho correto
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -104,7 +102,6 @@ TEMPLATES = [
         },
     },
 ]
-
 
 
 

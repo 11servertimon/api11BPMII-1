@@ -88,7 +88,6 @@ class PolicialForm(forms.ModelForm):
         ('SGT1', '1º SGT'),  # Sargento 1º
         ('SGT2', '2º SGT'),  # Sargento 2º
         ('SGT3', '3º SGT'),  # Sargento 3º
-        ('SUB TEN', 'SUB TEN'),  # Subtenente
         ('TEN1', '1º TEN'),  # Tenente 1º
         ('TEN2', '2º TEN'),  # Tenente 2º
         ('CAP', 'CAP'),  # Capitão

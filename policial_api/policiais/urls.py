@@ -8,7 +8,7 @@ from .views import (
     dashboard_view, 
     cadastrar_pm,
     listar_policiais,
-    # importar_militares,
+    importar_militares,
     exportar_militares,
     relatorio_situacao,
     relatorio_posto,
@@ -29,9 +29,7 @@ from .views import (
     alterar_senha,
     preferencias_usuario,
     custom_logout,
-    cadastrar_ou_editar_pm,
-    exportar_militares,  # Certifique-se de que esta linha está presente
-    exportar_dados,
+    cadastrar_ou_editar_pm
 )
 
 urlpatterns = [
@@ -53,9 +51,7 @@ urlpatterns = [
     # Gestão de Militares
     path('cadastrar_pm/', views.cadastrar_pm, name='cadastrar_pm'),
     path('militares/listar_policiais/', views.listar_policiais, name='listar_policiais'),
-    path('militares/importar_dados/', views.importar_dados, name='importar_dados'),
-    path('militares/exportar_dados/', views.exportar_dados, name='exportar_dados'),
-
+    path('militares/importar/', views.importar_militares, name='importar_militares'),
     path('militares/exportar/', views.exportar_militares, name='exportar_militares'),
     
     # Relatórios

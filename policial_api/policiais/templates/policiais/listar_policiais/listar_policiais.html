@@ -441,32 +441,29 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         try {
-            // Verifique se o token está sendo enviado corretamente
-            // Supondo que o token esteja armazenado na variável apiToken
+            // Fazer a requisição de exclusão
             const response = await fetch(`/api/v1/policiais/${policialAtualId}/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Token ${apiToken}`,  // Enviando o token gerado
-                    'Content-Type': 'application/json',
+                    'Authorization': `Token ${apiToken}`,  // Certifique-se de que o token de autenticação está correto
                     'X-CSRFToken': csrfToken,  // Token CSRF
-                },
-                credentials: 'same-origin',  // Para garantir o envio de cookies de sessão
-                });
-
-                if (!response.ok) {
-                console.log("Erro na exclusão", response.status, await response.text());
-                return;
+                    'Content-Type': 'application/json'
                 }
+            });
 
-                console.log("Policial excluído com sucesso!");
-
+            console.log("Resposta da API:", response);
 
             if (response.ok) {
-                // Exclusão bem-sucedida
+                // Exclusão bem-sucedida, remove a linha da tabela
                 const tr = document.querySelector(`tr[data-id="${policialAtualId}"]`);
-                if (tr) tr.remove();
+                if (tr) {
+                    tr.remove();
+                }
 
+                // Mostrar feedback de sucesso
                 showToast('Sucesso', 'Policial militar excluído com sucesso.');
+
+                // Fechar o modal de exclusão
                 confirmarExclusaoModal.hide();
 
                 // Verificar se a tabela ficou vazia
@@ -480,14 +477,22 @@ document.addEventListener('DOMContentLoaded', function() {
                     `;
                 }
             } else {
-                throw new Error('Erro ao excluir policial');
+                // Exibir o erro retornado pela API
+                const errorData = await response.json();
+                console.error("Erro ao excluir:", errorData);
+                throw new Error(errorData.detail || 'Erro ao excluir policial');
             }
         } catch (error) {
             console.error('Erro:', error);
-            showToast('Erro', 'Não foi possível excluir o policial militar.', 'error');
+            showToast('Erro', `Não foi possível excluir o policial militar: ${error.message}`, 'error');
         }
     });
+
+
+
+
     
+    // Event Listener para salvar edição
     // Event Listener para salvar edição
     document.getElementById('salvarEdicao').addEventListener('click', async function() {
         if (!policialAtualId) return;

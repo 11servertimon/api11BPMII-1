@@ -1,35 +1,41 @@
-############# Imports Gerais ##############
+###################################
+############# IMPORTS #############
+###################################
+
 from rest_framework import generics
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
-from .models import Policial
-from .serializers import PolicialSerializer
-from drf_yasg.utils import swagger_auto_schema
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from django.contrib.auth import update_session_auth_hash
-from .models import UserProfile, Policial
 from rest_framework.authentication import TokenAuthentication
-from django.contrib.auth import authenticate, login
-from django.shortcuts import render, redirect
-from django.contrib.auth import logout
+from django.contrib.auth import update_session_auth_hash, authenticate, login, logout
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse, HttpResponseRedirect
-from django.urls import reverse
 from django.core.paginator import Paginator
-import csv
-import pandas as pd
-import json
-from openpyxl import Workbook
-from openpyxl.styles import Font, Alignment
-import tempfile
-import os
 from django.db.models import Count, Q, Case, When, Value, IntegerField
+from .models import Policial, UserProfile
+from .serializers import PolicialSerializer, ChangePasswordSerializer
 from .forms import PolicialForm
+from datetime import date
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
+from django.urls import reverse
+from django.http import HttpResponseRedirect
+import pandas as pd
+import csv
+import json
+from io import TextIOWrapper
+# Adicione estas importações no início do arquivo
+from openpyxl import Workbook, load_workbook
+from openpyxl.styles import Font, PatternFill, Alignment
+# importe o openpyxl se necessário com from openpyxl import load_workbook
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import render, redirect, get_object_or_404
 
-###################################################
-############# Class Views - Policial ##############
-###################################################
+
+########################################
+############# VIEWS DE API #############
+########################################
 
 class PolicialListCreateView(generics.ListCreateAPIView):
     queryset = Policial.objects.all()
@@ -53,12 +59,7 @@ class PolicialDetailView(generics.RetrieveUpdateDestroyAPIView):
         user = request.user
         print(f"Usuário autenticado: {user.username}, Admin: {user.is_staff}")  # Verifica se é admin
         return super().delete(request, *args, **kwargs)
-
-
-##################################################
-############# Change Password Views ##############
-##################################################
-
+    
 class ChangePasswordView(APIView):
     permission_classes = [IsAuthenticated]
     
@@ -94,11 +95,46 @@ class CheckPasswordChangeView(APIView):
             return Response({"must_change_password": profile.must_change_password})
         except UserProfile.DoesNotExist:
             return Response({"must_change_password": False})
+    
+
+#################################################
+############# VIEWS DE AUTENTICAÇÃO #############
+#################################################
+
+def login_view(request):
+    if request.method == 'POST':
+        username = request.POST['username']
+        password = request.POST['password']
+        user = authenticate(request, username=username, password=password)
+        
+        if user is not None:
+            login(request, user)  # Faz o login do usuário
+            try:
+                profile = UserProfile.objects.get(user=user)
+                if profile.must_change_password:
+                    return redirect('/dashboard')  # Redireciona para a página de troca de senha
+                else:
+                    return redirect('dashboard')  # Redireciona para o dashboard
+            except UserProfile.DoesNotExist:
+                return redirect('dashboard')  # Caso não exista o perfil, vai para o dashboard
+        else:
+            return render(request, 'login/index.html', {'error_message': 'Usuário ou senha inválidos'})
+    else:
+        return render(request, 'login/index.html')
+    
+def dashboard_view(request):
+    return render(request, 'policiais/dashboard.html')  # Atualizado para o caminho correto
+
+
+def custom_logout(request):
+    logout(request)
+    return redirect('login')
+
         
 
-###########################################
-############# Dashboard View ##############
-###########################################
+##############################################
+############# VIEWS DE DASHBOARD #############
+##############################################
 
 @login_required
 def dashboard(request):
@@ -145,7 +181,7 @@ def dashboard(request):
     ).exclude(upm__isnull=True).exclude(upm='').order_by('-total')[:10]
     
     # Militares que precisam atualizar documentação
-    from datetime import date
+    
     hoje = date.today()
     documentos_vencidos = Policial.objects.filter(
         Q(cnh_validade__lt=hoje) | Q(cnh_validade__isnull=True)
@@ -185,41 +221,11 @@ def dashboard(request):
     
     return render(request, 'policiais/dashboard.html', context)
 
-########################################
-############# Login Views ##############
-########################################
 
-@login_required
-def login_view(request):
-    if request.method == 'POST':
-        username = request.POST['username']
-        password = request.POST['password']
-        user = authenticate(request, username=username, password=password)
-        
-        if user is not None:
-            login(request, user)  # Faz o login do usuário
-            try:
-                profile = UserProfile.objects.get(user=user)
-                if profile.must_change_password:
-                    return redirect('/dashboard')  # Redireciona para a página de troca de senha
-                else:
-                    return redirect('dashboard')  # Redireciona para o dashboard
-            except UserProfile.DoesNotExist:
-                return redirect('dashboard')  # Caso não exista o perfil, vai para o dashboard
-        else:
-            return render(request, 'login/index.html', {'error_message': 'Usuário ou senha inválidos'})
-    else:
-        return render(request, 'login/index.html')
-    
-def dashboard_view(request):
-    return render(request, 'policiais/dashboard.html')  # Atualizado para o caminho correto
+######################################################
+############# VIEWS DE CADASTRO E EDIÇÃO #############
+######################################################
 
-
-############################################
-############# Cadastro de PMs ##############
-############################################
-
-@login_required
 def cadastrar_pm(request):
     print("Acessando a view de cadastro de PM")  # Debug
     if request.method == 'POST':
@@ -255,11 +261,8 @@ def cadastrar_ou_editar_pm(request, id=None):
     return render(request, 'policiais/cadastrar_pm/cadastrar_pm.html', {'form': form})
 
 
-
-# Views básicas para as páginas (você pode implementar a lógica depois)
-
 #############################################
-############# Listar Policiais ##############
+############# VIEWS DE LISTAGEM #############
 #############################################
 
 @login_required
@@ -268,17 +271,18 @@ def listar_policiais(request):
     
     # Definir a ordem hierárquica dos postos/graduações
     hierarquia = {
-        'CEL': 1,      # Coronel (maior posto)
-        'TC': 2,       # Tenente Coronel
-        'MAJ': 3,      # Major
-        'CAP': 4,      # Capitão
-        '2º TEN': 5,   # 2º Tenente
-        '1º TEN': 6,   # 1º Tenente
-        '1º SGT': 7,   # 1º Sargento
-        '2º SGT': 8,   # 2º Sargento
-        '3º SGT': 9,   # 3º Sargento
-        'CB': 10,      # Cabo
-        'SD': 11,      # Soldado (menor posto)
+        'CEL': 1, 
+        'TC': 2,
+        'MAJ': 3,
+        'CAP': 4,
+        '2º TEN': 5,
+        '1º TEN': 6,
+        'SUB TEN': 7,
+        '1º SGT': 8, 
+        '2º SGT': 9, 
+        '3º SGT': 10,  
+        'CB': 11,    
+        'SD': 12,      
     }
     
     # Criar as condições para ordenação hierárquica
@@ -308,12 +312,13 @@ def listar_policiais(request):
     }
     return render(request, 'policiais/listar_policiais/listar_policiais.html', context)
 
-
-
+############################################################
+############# VIEWS DE IMPORTAÇÃO E EXPORTAÇÃO #############
+############################################################
 
 @login_required
-def importar_dados(request):
-    print("Acessando a view de importação de dados")  # Debug
+def importar_militares(request):
+    print("Acessando a view de importação de dados") # Debug
     if request.method == 'POST' and request.FILES['file']:
         file = request.FILES['file']
         file_type = request.POST.get('file_type')
@@ -321,18 +326,18 @@ def importar_dados(request):
         
         # Processamento de arquivos CSV
         if file_type == 'csv':
-            print("Processando arquivo CSV")  # Debug
+            print("Processando arquivo CSV") # Debug
             try:
                 # Usando o módulo csv para ler o arquivo CSV
-                decoded_file = file.read().decode('ISO-8859-1')  # Mudança aqui
+                decoded_file = file.read().decode('ISO-8859-1') # Mudança aqui
                 csv_reader = csv.DictReader(decoded_file.splitlines())
                 
                 # Exibindo as chaves do CSV para depuração
-                headers = csv_reader.fieldnames  # Exibe as colunas do arquivo CSV
+                headers = csv_reader.fieldnames # Exibe as colunas do arquivo CSV
                 print("Cabeçalhos encontrados:", headers)
                 
                 for row in csv_reader:
-                    print(row)  # Verifique o conteúdo do CSV antes de criar os objetos
+                    print(row) # Verifique o conteúdo do CSV antes de criar os objetos
 
                     # Verifique se 'Nome de Guerra' está presente nas colunas
                     if 'Nome de Guerra' in row:
@@ -405,7 +410,7 @@ def importar_dados(request):
                                 pasep=row['PASEP'],
                                 ativo=row['Ativo'].strip() == 'Ativo' if row['Ativo'] else None
                             )
-                            policial.save()  # Salva o objeto Policial no banco de dados
+                            policial.save() # Salva o objeto Policial no banco de dados
                         except Exception as e:
                             # Captura qualquer erro ao tentar criar e salvar o objeto policial
                             print(f"Erro ao criar o policial para a linha {row['Nome de Guerra']}: {e}")
@@ -421,7 +426,6 @@ def importar_dados(request):
             try:
                 # Usando pandas para ler o arquivo Excel
                 df = pd.read_excel(file)
-                
                 # Garantir que as colunas de data estejam no formato correto e tratar valores inválidos
                 df['Data de Inclusão'] = pd.to_datetime(df['Data de Inclusão'], errors='coerce')
                 df['Data de Nascimento'] = pd.to_datetime(df['Data de Nascimento'], errors='coerce')
@@ -521,7 +525,6 @@ def importar_dados(request):
             try:
                 # Usando o método json para carregar o arquivo JSON
                 data = json.load(file)
-                
                 for item in data:
                     try:
                         policial = Policial.objects.create(
@@ -589,7 +592,7 @@ def importar_dados(request):
                             habilidades=item['Habilidades'],
                             idioma=item['Idioma'],
                             pasep=item['PASEP'],
-                            ativo=item['Ativo'],  # Acessando a coluna 'Ativo' corretamente
+                            ativo=item['Ativo'], # Acessando a coluna 'Ativo' corretamente
                         )
                     except Exception as e:
                         print(f"Erro ao criar o policial para o item {item['Nome de Guerra']}: {e}")
@@ -602,17 +605,12 @@ def importar_dados(request):
 
         return render(request, 'policiais/importar_dados/importar_dados.html', {'message': message})
 
-    print("Acessando a view de importação de dados")  # Debug
+    print("Acessando a view de importação de dados") # Debug
     return render(request, 'policiais/importar_dados/importar_dados.html')
 
 
-
-#############################################
-############## EXPORTAR DADOS ###############
-#############################################
-
 @login_required
-def exportar_dados(request):
+def exportar_militares(request):
     try:
         # 1. Definir a ordem personalizada dos postos
         ordem_postos = ['CEL', 'TC', 'MAJ', 'CAP', '2º TEN', '1º TEN', '1º SGT', '2º SGT', '3º SGT', 'CB', 'SD']
@@ -655,7 +653,7 @@ def exportar_dados(request):
             cell.font = Font(bold=True)
             cell.alignment = Alignment(horizontal='center')
         
-        # 4. Adicionar dados
+        # 6. Adicionar dados
         for row_num, policial in enumerate(policiais, 2):
             ws.cell(row=row_num, column=1, value=policial.posto_grad or '')
             ws.cell(row=row_num, column=2, value=policial.quadro or '')
@@ -727,7 +725,7 @@ def exportar_dados(request):
             ws.cell(row=row_num, column=64, value=policial.pasep or '')
             ws.cell(row=row_num, column=65, value='Ativo' if policial.ativo else 'Inativo')
 
-        # 5. Ajustar largura das colunas
+        # 7. Ajustar largura das colunas
         for column in ws.columns:
             max_length = 0
             column_letter = column[0].column_letter
@@ -740,25 +738,25 @@ def exportar_dados(request):
             adjusted_width = (max_length + 2)
             ws.column_dimensions[column_letter].width = adjusted_width
         
-        # 6. Criar resposta HTTP
+        # 8. Criar resposta HTTP
         response = HttpResponse(
             content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         )
         response['Content-Disposition'] = 'attachment; filename="policiais_militares.xlsx"'
         
-        # 7. Salvar workbook na resposta
+        # 9. Salvar workbook na resposta
         wb.save(response)
-        
         return response
-        
+    
     except Exception as e:
         # Em caso de erro, retornar uma resposta de erro
         return HttpResponse(f"Erro ao exportar dados: {str(e)}", status=500)
 
 
-@login_required
-def exportar_militares(request):
-    return render(request, 'militares/exportar.html')
+###########################################################
+############# VIEWS DE RELATÓRIOS E CONSULTAS #############
+###########################################################
+
 
 @login_required
 def relatorio_situacao(request):
@@ -780,6 +778,10 @@ def relatorio_upm(request):
 def estatisticas_gerais(request):
     return render(request, 'relatorios/estatisticas.html')
 
+##############################################
+############# VIEWS DE CONSULTAS #############
+##############################################
+
 @login_required
 def consulta_avancada(request):
     return render(request, 'consultas/avancada.html')
@@ -796,6 +798,10 @@ def consulta_matricula(request):
 def consulta_cpf(request):
     return render(request, 'consultas/cpf.html')
 
+##################################################
+############# VIEWS DE CONFIGURAÇÕES #############
+##################################################
+
 @login_required
 def gerenciar_usuarios(request):
     return render(request, 'configuracoes/usuarios.html')
@@ -807,6 +813,11 @@ def perfis_acesso(request):
 @login_required
 def opcoes_sistema(request):
     return render(request, 'configuracoes/sistema.html')
+
+
+################################################
+############# VIEWS DE UTILITÁRIOS #############
+################################################
 
 @login_required
 def backup_dados(request):
@@ -820,6 +831,10 @@ def visualizar_logs(request):
 def ajuda_documentacao(request):
     return render(request, 'utilitarios/ajuda.html')
 
+###########################################
+############# VIEWS DE PERFIL #############
+###########################################
+
 @login_required
 def perfil_usuario(request):
     return render(request, 'perfil/usuario.html')
@@ -832,6 +847,3 @@ def alterar_senha(request):
 def preferencias_usuario(request):
     return render(request, 'perfil/preferencias.html')
 
-def custom_logout(request):
-    logout(request)
-    return redirect('login')
