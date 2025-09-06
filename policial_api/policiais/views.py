@@ -403,6 +403,7 @@ def importar_dados(request):
                             habilidades=row['Habilidades'],
                             idioma=row['Idioma'],
                             pasep=row['PASEP'],
+                            ativo=row['Ativo'],  # Acessando a coluna 'Ativo' corretamente
                         )
                         policial.save()
                     else:
@@ -484,6 +485,8 @@ def importar_dados(request):
                         habilidades=row['Habilidades'],
                         idioma=row['Idioma'],
                         pasep=row['PASEP'],
+                        ativo=row['Ativo'],  # Acessando a coluna 'Ativo' corretamente
+
                     )
                     policial.save()
                 message = "Dados importados com sucesso!"
@@ -563,6 +566,7 @@ def importar_dados(request):
                         habilidades=item['Habilidades'],
                         idioma=item['Idioma'],
                         pasep=item['PASEP'],
+                        ativo=item['Ativo'],  # Acessando a coluna 'Ativo' corretamente
                     )
                     policial.save()
                 message = "Dados importados com sucesso!"
