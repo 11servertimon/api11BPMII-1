@@ -1,4 +1,4 @@
-# policiais/views.py
+############# Imports Gerais ##############
 from rest_framework import generics
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from .models import Policial
@@ -7,37 +7,29 @@ from drf_yasg.utils import swagger_auto_schema
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
-from .serializers import ChangePasswordSerializer
 from django.contrib.auth import update_session_auth_hash
-from .models import UserProfile
-from django.shortcuts import render
+from .models import UserProfile, Policial
 from rest_framework.authentication import TokenAuthentication
 from django.contrib.auth import authenticate, login
 from django.shortcuts import render, redirect
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
-# Adicione estas views ao seu arquivo views.py existente
-from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse, HttpResponseRedirect
 from django.urls import reverse
-from django.contrib.auth import logout
-from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 import csv
 import pandas as pd
 import json
 from openpyxl import Workbook
-from django.http import HttpResponse
-from openpyxl import Workbook
 from openpyxl.styles import Font, Alignment
 import tempfile
 import os
-from django.shortcuts import render
-from django.db.models import Count, Q
-from django.contrib.auth.decorators import login_required
-from .models import Policial
+from django.db.models import Count, Q, Case, When, Value, IntegerField
+from .forms import PolicialForm
 
+###################################################
+############# Class Views - Policial ##############
+###################################################
 
 class PolicialListCreateView(generics.ListCreateAPIView):
     queryset = Policial.objects.all()
@@ -63,6 +55,9 @@ class PolicialDetailView(generics.RetrieveUpdateDestroyAPIView):
         return super().delete(request, *args, **kwargs)
 
 
+##################################################
+############# Change Password Views ##############
+##################################################
 
 class ChangePasswordView(APIView):
     permission_classes = [IsAuthenticated]
@@ -101,6 +96,9 @@ class CheckPasswordChangeView(APIView):
             return Response({"must_change_password": False})
         
 
+###########################################
+############# Dashboard View ##############
+###########################################
 
 @login_required
 def dashboard(request):
@@ -187,9 +185,11 @@ def dashboard(request):
     
     return render(request, 'policiais/dashboard.html', context)
 
-from django.contrib.auth import authenticate, login
-from django.shortcuts import render, redirect
+########################################
+############# Login Views ##############
+########################################
 
+@login_required
 def login_view(request):
     if request.method == 'POST':
         username = request.POST['username']
@@ -214,10 +214,12 @@ def login_view(request):
 def dashboard_view(request):
     return render(request, 'policiais/dashboard.html')  # Atualizado para o caminho correto
 
-from django.shortcuts import render, redirect
-from .forms import PolicialForm
 
-# policiais/views.py
+############################################
+############# Cadastro de PMs ##############
+############################################
+
+@login_required
 def cadastrar_pm(request):
     print("Acessando a view de cadastro de PM")  # Debug
     if request.method == 'POST':
@@ -254,14 +256,11 @@ def cadastrar_ou_editar_pm(request, id=None):
 
 
 
-
-
 # Views básicas para as páginas (você pode implementar a lógica depois)
-from django.db.models import Case, When, Value, IntegerField
-from django.contrib.auth.decorators import login_required
-from django.core.paginator import Paginator
-from django.shortcuts import render
-from .models import Policial
+
+#############################################
+############# Listar Policiais ##############
+#############################################
 
 @login_required
 def listar_policiais(request):
@@ -308,8 +307,13 @@ def listar_policiais(request):
         'policiais': policiais,
     }
     return render(request, 'policiais/listar_policiais/listar_policiais.html', context)
+
+
+
+
 @login_required
 def importar_dados(request):
+    print("Acessando a view de importação de dados")  # Debug
     if request.method == 'POST' and request.FILES['file']:
         file = request.FILES['file']
         file_type = request.POST.get('file_type')
@@ -317,20 +321,92 @@ def importar_dados(request):
         
         # Processamento de arquivos CSV
         if file_type == 'csv':
+            print("Processando arquivo CSV")  # Debug
             try:
                 # Usando o módulo csv para ler o arquivo CSV
-                decoded_file = file.read().decode('utf-8')
+                decoded_file = file.read().decode('ISO-8859-1')  # Mudança aqui
                 csv_reader = csv.DictReader(decoded_file.splitlines())
                 
+                # Exibindo as chaves do CSV para depuração
+                headers = csv_reader.fieldnames  # Exibe as colunas do arquivo CSV
+                print("Cabeçalhos encontrados:", headers)
+                
                 for row in csv_reader:
-                    # Supondo que os dados do CSV são compatíveis com o modelo
-                    Policial.objects.create(
-                        nome_guerra=row['Nome de Guerra'],
-                        posto_grad=row['Posto/Graduação'],
-                        quadro=row['Quadro'],
-                        numero_barra=row['Número/Barra'],
-                        ativo=row['Status'] == 'Ativo',  # Ajuste conforme o formato do CSV
-                    )
+                    print(row)  # Verifique o conteúdo do CSV antes de criar os objetos
+
+                for row in csv_reader:
+                    # Verifique se 'Nome de Guerra' está presente nas colunas
+                    if 'Nome de Guerra' in row:
+                        policial = Policial.objects.create(
+                            nome_guerra=row['Nome de Guerra'],
+                            posto_grad=row['Posto/Graduação'],
+                            quadro=row['Quadro'],
+                            numero_barra=row['Número/Barra'],
+                            ativo=row['Status'] == 'Ativo',  # Ajuste conforme o formato do CSV
+                            nome_completo=row['Nome Completo'],
+                            campo_juncao=row['Campo de Junção'],
+                            upm_classificado=row['UPM Classificado'],
+                            upm_servindo=row['UPM Servindo'],
+                            situacao=row['Situação'],
+                            atividade=row['Atividade'],
+                            destino=row['Destino'],
+                            local=row['Local'],
+                            comportamento=row['Comportamento'],
+                            camiseta=row['Camiseta'],
+                            gandola=row['Gandola'],
+                            calca=row['Calça'],
+                            pe=row['Pé'],
+                            cobertura=row['Cobertura'],
+                            inclusao=row['Data de Inclusão'],
+                            data_promocao_cabo=row['Data Promoção Cabo'],
+                            data_promocao_3_sargento=row['Data Promoção 3º Sargento'],
+                            data_promocao_2_sargento=row['Data Promoção 2º Sargento'],
+                            data_promocao_1_sargento=row['Data Promoção 1º Sargento'],
+                            data_promocao_subtenente=row['Data Promoção Subtenente'],
+                            data_promocao_2_tenente=row['Data Promoção 2º Tenente'],
+                            data_promocao_1_tenente=row['Data Promoção 1º Tenente'],
+                            data_promocao_capitao=row['Data Promoção Capitão'],
+                            data_promocao_major=row['Data Promoção Major'],
+                            data_promocao_tenente_coronel=row['Data Promoção Tenente-Coronel'],
+                            data_promocao_coronel=row['Data Promoção Coronel'],
+                            matricula=row['Matrícula'],
+                            id_ci_pmma=row['ID CI PMMA'],
+                            cpf=row['CPF'],
+                            nascimento=row['Data de Nascimento'],
+                            email=row['E-mail'],
+                            cnh_registro=row['CNH Registro'],
+                            cnh_validade=row['CNH Validade'],
+                            categoria=row['Categoria'],
+                            te_insc=row['Título Eleitor Inscrição'],
+                            te_zona=row['Título Eleitor Zona'],
+                            te_secao=row['Título Eleitor Seção'],
+                            banco=row['Banco'],
+                            agencia=row['Agência'],
+                            conta_corrente=row['Conta Corrente'],
+                            tel_celular=row['Telefone Celular'],
+                            tel_residencia=row['Telefone Residência'],
+                            endereco=row['Endereço'],
+                            bairro=row['Bairro'],
+                            municipio_end=row['Município Endereço'],
+                            cep=row['CEP'],
+                            altura=row['Altura'],
+                            peso=row['Peso'],
+                            cutis=row['Cútis'],
+                            sangue=row['Tipo Sanguíneo'],
+                            sexo=row['Sexo'],
+                            pai=row['Nome do Pai'],
+                            mae=row['Nome da Mãe'],
+                            naturalidade=row['Naturalidade'],
+                            estado_civil=row['Estado Civil'],
+                            grau_instrucao=row['Grau de Instrução'],
+                            curso=row['Curso'],
+                            habilidades=row['Habilidades'],
+                            idioma=row['Idioma'],
+                            pasep=row['PASEP'],
+                        )
+                        policial.save()
+                    else:
+                        print("'Nome de Guerra' não encontrado na linha:", row)
                 message = "Dados importados com sucesso!"
             except Exception as e:
                 message = f"Erro ao importar o arquivo CSV: {e}"
@@ -348,7 +424,68 @@ def importar_dados(request):
                         quadro=row['Quadro'],
                         numero_barra=row['Número/Barra'],
                         ativo=row['Status'] == 'Ativo',
+                        nome_completo=row['Nome Completo'],
+                        campo_juncao=row['Campo de Junção'],
+                        upm_classificado=row['UPM Classificado'],
+                        upm_servindo=row['UPM Servindo'],
+                        situacao=row['Situação'],
+                        atividade=row['Atividade'],
+                        destino=row['Destino'],
+                        local=row['Local'],
+                        comportamento=row['Comportamento'],
+                        camiseta=row['Camiseta'],
+                        gandola=row['Gandola'],
+                        calca=row['Calça'],
+                        pe=row['Pé'],
+                        cobertura=row['Cobertura'],
+                        inclusao=row['Data de Inclusão'],
+                        data_promocao_cabo=row['Data Promoção Cabo'],
+                        data_promocao_3_sargento=row['Data Promoção 3º Sargento'],
+                        data_promocao_2_sargento=row['Data Promoção 2º Sargento'],
+                        data_promocao_1_sargento=row['Data Promoção 1º Sargento'],
+                        data_promocao_subtenente=row['Data Promoção Subtenente'],
+                        data_promocao_2_tenente=row['Data Promoção 2º Tenente'],
+                        data_promocao_1_tenente=row['Data Promoção 1º Tenente'],
+                        data_promocao_capitao=row['Data Promoção Capitão'],
+                        data_promocao_major=row['Data Promoção Major'],
+                        data_promocao_tenente_coronel=row['Data Promoção Tenente-Coronel'],
+                        data_promocao_coronel=row['Data Promoção Coronel'],
+                        matricula=row['Matrícula'],
+                        id_ci_pmma=row['ID CI PMMA'],
+                        cpf=row['CPF'],
+                        nascimento=row['Data de Nascimento'],
+                        email=row['E-mail'],
+                        cnh_registro=row['CNH Registro'],
+                        cnh_validade=row['CNH Validade'],
+                        categoria=row['Categoria'],
+                        te_insc=row['Título Eleitor Inscrição'],
+                        te_zona=row['Título Eleitor Zona'],
+                        te_secao=row['Título Eleitor Seção'],
+                        banco=row['Banco'],
+                        agencia=row['Agência'],
+                        conta_corrente=row['Conta Corrente'],
+                        tel_celular=row['Telefone Celular'],
+                        tel_residencia=row['Telefone Residência'],
+                        endereco=row['Endereço'],
+                        bairro=row['Bairro'],
+                        municipio_end=row['Município Endereço'],
+                        cep=row['CEP'],
+                        altura=row['Altura'],
+                        peso=row['Peso'],
+                        cutis=row['Cútis'],
+                        sangue=row['Tipo Sanguíneo'],
+                        sexo=row['Sexo'],
+                        pai=row['Nome do Pai'],
+                        mae=row['Nome da Mãe'],
+                        naturalidade=row['Naturalidade'],
+                        estado_civil=row['Estado Civil'],
+                        grau_instrucao=row['Grau de Instrução'],
+                        curso=row['Curso'],
+                        habilidades=row['Habilidades'],
+                        idioma=row['Idioma'],
+                        pasep=row['PASEP'],
                     )
+                    policial.save()
                 message = "Dados importados com sucesso!"
             except Exception as e:
                 message = f"Erro ao importar o arquivo Excel: {e}"
@@ -360,13 +497,74 @@ def importar_dados(request):
                 data = json.load(file)
                 
                 for item in data:
-                    Policial.objects.create(
+                    policial = Policial.objects.create(
                         nome_guerra=item['Nome de Guerra'],
                         posto_grad=item['Posto/Graduação'],
                         quadro=item['Quadro'],
                         numero_barra=item['Número/Barra'],
                         ativo=item['Status'] == 'Ativo',
+                        nome_completo=item['Nome Completo'],
+                        campo_juncao=item['Campo de Junção'],
+                        upm_classificado=item['UPM Classificado'],
+                        upm_servindo=item['UPM Servindo'],
+                        situacao=item['Situação'],
+                        atividade=item['Atividade'],
+                        destino=item['Destino'],
+                        local=item['Local'],
+                        comportamento=item['Comportamento'],
+                        camiseta=item['Camiseta'],
+                        gandola=item['Gandola'],
+                        calca=item['Calça'],
+                        pe=item['Pé'],
+                        cobertura=item['Cobertura'],
+                        inclusao=item['Data de Inclusão'],
+                        data_promocao_cabo=item['Data Promoção Cabo'],
+                        data_promocao_3_sargento=item['Data Promoção 3º Sargento'],
+                        data_promocao_2_sargento=item['Data Promoção 2º Sargento'],
+                        data_promocao_1_sargento=item['Data Promoção 1º Sargento'],
+                        data_promocao_subtenente=item['Data Promoção Subtenente'],
+                        data_promocao_2_tenente=item['Data Promoção 2º Tenente'],
+                        data_promocao_1_tenente=item['Data Promoção 1º Tenente'],
+                        data_promocao_capitao=item['Data Promoção Capitão'],
+                        data_promocao_major=item['Data Promoção Major'],
+                        data_promocao_tenente_coronel=item['Data Promoção Tenente-Coronel'],
+                        data_promocao_coronel=item['Data Promoção Coronel'],
+                        matricula=item['Matrícula'],
+                        id_ci_pmma=item['ID CI PMMA'],
+                        cpf=item['CPF'],
+                        nascimento=item['Data de Nascimento'],
+                        email=item['E-mail'],
+                        cnh_registro=item['CNH Registro'],
+                        cnh_validade=item['CNH Validade'],
+                        categoria=item['Categoria'],
+                        te_insc=item['Título Eleitor Inscrição'],
+                        te_zona=item['Título Eleitor Zona'],
+                        te_secao=item['Título Eleitor Seção'],
+                        banco=item['Banco'],
+                        agencia=item['Agência'],
+                        conta_corrente=item['Conta Corrente'],
+                        tel_celular=item['Telefone Celular'],
+                        tel_residencia=item['Telefone Residência'],
+                        endereco=item['Endereço'],
+                        bairro=item['Bairro'],
+                        municipio_end=item['Município Endereço'],
+                        cep=item['CEP'],
+                        altura=item['Altura'],
+                        peso=item['Peso'],
+                        cutis=item['Cútis'],
+                        sangue=item['Tipo Sanguíneo'],
+                        sexo=item['Sexo'],
+                        pai=item['Nome do Pai'],
+                        mae=item['Nome da Mãe'],
+                        naturalidade=item['Naturalidade'],
+                        estado_civil=item['Estado Civil'],
+                        grau_instrucao=item['Grau de Instrução'],
+                        curso=item['Curso'],
+                        habilidades=item['Habilidades'],
+                        idioma=item['Idioma'],
+                        pasep=item['PASEP'],
                     )
+                    policial.save()
                 message = "Dados importados com sucesso!"
             except Exception as e:
                 message = f"Erro ao importar o arquivo JSON: {e}"
@@ -374,25 +572,54 @@ def importar_dados(request):
         else:
             message = "Formato de arquivo inválido."
 
-        return render(request, 'policial/importar_dados', {'message': message})
+        return render(request, 'policiais/importar_dados/importar_dados.html', {'message': message})
 
+    print("Acessando a view de importação de dados")  # Debug
     return render(request, 'policiais/importar_dados/importar_dados.html')
 
 
+#############################################
+############## EXPORTAR DADOS ###############
+#############################################
 
-
+@login_required
 def exportar_dados(request):
     try:
-        # 1. Buscar os dados do banco
-        policiais = Policial.objects.all()
+        # 1. Definir a ordem personalizada dos postos
+        ordem_postos = ['CEL', 'TC', 'MAJ', 'CAP', '2º TEN', '1º TEN', '1º SGT', '2º SGT', '3º SGT', 'CB', 'SD']
         
-        # 2. Criar o workbook do Excel
+        # 2. Criar uma função para mapear os postos para números, de acordo com a ordem desejada
+        def ordenar_posto(posto):
+            try:
+                return ordem_postos.index(posto)
+            except ValueError:
+                return len(ordem_postos)  # Para postos que não estão na lista, colocar no final
+        
+        # 3. Buscar os dados do banco e ordenar com base na função personalizada
+        policiais = Policial.objects.all()
+        policiais = sorted(policiais, key=lambda x: ordenar_posto(x.posto_grad))
+        
+        # 4. Criar o workbook do Excel
         wb = Workbook()
         ws = wb.active
         ws.title = "Policiais Militares"
         
-        # 3. Adicionar cabeçalhos
-        headers = ['Posto/Graduação', 'Quadro', 'Número/Barra', 'Nome de Guerra', 'Status']
+        # 5. Adicionar cabeçalhos
+        headers = [
+            'Posto/Graduação', 'Quadro', 'Número/Barra', 'Nome de Guerra', 'Nome Completo', 'Campo de Junção', 
+            'UPM Classificado', 'UPM Servindo', 'Situação', 'Atividade', 'Destino', 'Local', 'Comportamento', 
+            'Camiseta', 'Gandola', 'Calça', 'Pé', 'Cobertura', 'Data de Inclusão', 
+            'Data Promoção Cabo', 'Data Promoção 3º Sargento', 'Data Promoção 2º Sargento', 'Data Promoção 1º Sargento',
+            'Data Promoção Subtenente', 'Data Promoção 2º Tenente', 'Data Promoção 1º Tenente', 'Data Promoção Capitão',
+            'Data Promoção Major', 'Data Promoção Tenente-Coronel', 'Data Promoção Coronel', 
+            'Matrícula', 'ID CI PMMA', 'CPF', 'Data de Nascimento', 'E-mail', 'CNH Registro', 'CNH Validade',
+            'Categoria', 'Título Eleitor Inscrição', 'Título Eleitor Zona', 'Título Eleitor Seção', 'Banco',
+            'Agência', 'Conta Corrente', 'Telefone Celular', 'Telefone Residência', 'Endereço', 'Bairro', 
+            'Município Endereço', 'CEP', 'Altura', 'Peso', 'Cútis', 'Tipo Sanguíneo', 'Sexo', 'Nome do Pai', 
+            'Nome da Mãe', 'Naturalidade', 'Estado Civil', 'Grau de Instrução', 'Curso', 'Habilidades', 'Idioma', 
+            'PASEP', 'Ativo'
+        ]
+        
         for col_num, header in enumerate(headers, 1):
             cell = ws.cell(row=1, column=col_num)
             cell.value = header
@@ -405,8 +632,72 @@ def exportar_dados(request):
             ws.cell(row=row_num, column=2, value=policial.quadro or '')
             ws.cell(row=row_num, column=3, value=f"{policial.numero_barra or ''}/{policial.barra or ''}")
             ws.cell(row=row_num, column=4, value=policial.nome_guerra or '')
-            ws.cell(row=row_num, column=5, value='Ativo' if policial.ativo else 'Inativo')
-        
+            ws.cell(row=row_num, column=5, value=policial.nome_completo or '')
+            ws.cell(row=row_num, column=6, value=policial.campo_juncao or '')
+            ws.cell(row=row_num, column=7, value=policial.upm_classificado or '')
+            ws.cell(row=row_num, column=8, value=policial.upm_servindo or '')
+            ws.cell(row=row_num, column=9, value=policial.situacao or '')
+            ws.cell(row=row_num, column=10, value=policial.atividade or '')
+            ws.cell(row=row_num, column=11, value=policial.destino or '')
+            ws.cell(row=row_num, column=12, value=policial.local or '')
+            ws.cell(row=row_num, column=13, value=policial.comportamento or '')
+            ws.cell(row=row_num, column=14, value=policial.camiseta or '')
+            ws.cell(row=row_num, column=15, value=policial.gandola or '')
+            ws.cell(row=row_num, column=16, value=policial.calca or '')
+            ws.cell(row=row_num, column=17, value=policial.pe or '')
+            ws.cell(row=row_num, column=18, value=policial.cobertura or '')
+            ws.cell(row=row_num, column=19, value=policial.inclusao or '')
+            
+            # Dados de promoção
+            ws.cell(row=row_num, column=20, value=policial.data_promocao_cabo or '')
+            ws.cell(row=row_num, column=21, value=policial.data_promocao_3_sargento or '')
+            ws.cell(row=row_num, column=22, value=policial.data_promocao_2_sargento or '')
+            ws.cell(row=row_num, column=23, value=policial.data_promocao_1_sargento or '')
+            ws.cell(row=row_num, column=24, value=policial.data_promocao_subtenente or '')
+            ws.cell(row=row_num, column=25, value=policial.data_promocao_2_tenente or '')
+            ws.cell(row=row_num, column=26, value=policial.data_promocao_1_tenente or '')
+            ws.cell(row=row_num, column=27, value=policial.data_promocao_capitao or '')
+            ws.cell(row=row_num, column=28, value=policial.data_promocao_major or '')
+            ws.cell(row=row_num, column=29, value=policial.data_promocao_tenente_coronel or '')
+            ws.cell(row=row_num, column=30, value=policial.data_promocao_coronel or '')
+            
+            # Dados adicionais
+            ws.cell(row=row_num, column=31, value=policial.matricula or '')
+            ws.cell(row=row_num, column=32, value=policial.id_ci_pmma or '')
+            ws.cell(row=row_num, column=33, value=policial.cpf or '')
+            ws.cell(row=row_num, column=34, value=policial.nascimento or '')
+            ws.cell(row=row_num, column=35, value=policial.email or '')
+            ws.cell(row=row_num, column=36, value=policial.cnh_registro or '')
+            ws.cell(row=row_num, column=37, value=policial.cnh_validade or '')
+            ws.cell(row=row_num, column=38, value=policial.categoria or '')
+            ws.cell(row=row_num, column=39, value=policial.te_insc or '')
+            ws.cell(row=row_num, column=40, value=policial.te_zona or '')
+            ws.cell(row=row_num, column=41, value=policial.te_secao or '')
+            ws.cell(row=row_num, column=42, value=policial.banco or '')
+            ws.cell(row=row_num, column=43, value=policial.agencia or '')
+            ws.cell(row=row_num, column=44, value=policial.conta_corrente or '')
+            ws.cell(row=row_num, column=45, value=policial.tel_celular or '')
+            ws.cell(row=row_num, column=46, value=policial.tel_residencia or '')
+            ws.cell(row=row_num, column=47, value=policial.endereco or '')
+            ws.cell(row=row_num, column=48, value=policial.bairro or '')
+            ws.cell(row=row_num, column=49, value=policial.municipio_end or '')
+            ws.cell(row=row_num, column=50, value=policial.cep or '')
+            ws.cell(row=row_num, column=51, value=policial.altura or '')
+            ws.cell(row=row_num, column=52, value=policial.peso or '')
+            ws.cell(row=row_num, column=53, value=policial.cutis or '')
+            ws.cell(row=row_num, column=54, value=policial.sangue or '')
+            ws.cell(row=row_num, column=55, value=policial.sexo or '')
+            ws.cell(row=row_num, column=56, value=policial.pai or '')
+            ws.cell(row=row_num, column=57, value=policial.mae or '')
+            ws.cell(row=row_num, column=58, value=policial.naturalidade or '')
+            ws.cell(row=row_num, column=59, value=policial.estado_civil or '')
+            ws.cell(row=row_num, column=60, value=policial.grau_instrucao or '')
+            ws.cell(row=row_num, column=61, value=policial.curso or '')
+            ws.cell(row=row_num, column=62, value=policial.habilidades or '')
+            ws.cell(row=row_num, column=63, value=policial.idioma or '')
+            ws.cell(row=row_num, column=64, value=policial.pasep or '')
+            ws.cell(row=row_num, column=65, value='Ativo' if policial.ativo else 'Inativo')
+
         # 5. Ajustar largura das colunas
         for column in ws.columns:
             max_length = 0
@@ -434,7 +725,6 @@ def exportar_dados(request):
     except Exception as e:
         # Em caso de erro, retornar uma resposta de erro
         return HttpResponse(f"Erro ao exportar dados: {str(e)}", status=500)
-
 
 
 @login_required
