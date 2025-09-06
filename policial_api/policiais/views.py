@@ -324,7 +324,7 @@ def importar_militares(request):
         file_type = request.POST.get('file_type')
         message = None
         
-        # Processamento de arquivos CSV
+        # Processamento de arquivos CSV 1 
         if file_type == 'csv':
             print("Processando arquivo CSV") # Debug
             try:
