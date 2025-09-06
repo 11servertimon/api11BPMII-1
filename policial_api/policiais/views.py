@@ -334,15 +334,120 @@ def importar_dados(request):
                 for row in csv_reader:
                     print(row)  # Verifique o conteúdo do CSV antes de criar os objetos
 
-                for row in csv_reader:
                     # Verifique se 'Nome de Guerra' está presente nas colunas
                     if 'Nome de Guerra' in row:
-                        policial = Policial.objects.create(
+                        try:
+                            # Criação do objeto Policial
+                            policial = Policial.objects.create(
+                                nome_guerra=row['Nome de Guerra'],
+                                posto_grad=row['Posto/Graduação'],
+                                quadro=row['Quadro'],
+                                numero_barra=row['Número/Barra'],
+                                nome_completo=row['Nome Completo'],
+                                campo_juncao=row['Campo de Junção'],
+                                upm_classificado=row['UPM Classificado'],
+                                upm_servindo=row['UPM Servindo'],
+                                situacao=row['Situação'],
+                                atividade=row['Atividade'],
+                                destino=row['Destino'],
+                                local=row['Local'],
+                                comportamento=row['Comportamento'],
+                                camiseta=row['Camiseta'],
+                                gandola=row['Gandola'],
+                                calca=row['Calça'],
+                                pe=row['Pé'],
+                                cobertura=row['Cobertura'],
+                                inclusao=row['Data de Inclusão'],
+                                data_promocao_cabo=row['Data Promoção Cabo'],
+                                data_promocao_3_sargento=row['Data Promoção 3º Sargento'],
+                                data_promocao_2_sargento=row['Data Promoção 2º Sargento'],
+                                data_promocao_1_sargento=row['Data Promoção 1º Sargento'],
+                                data_promocao_subtenente=row['Data Promoção Subtenente'],
+                                data_promocao_2_tenente=row['Data Promoção 2º Tenente'],
+                                data_promocao_1_tenente=row['Data Promoção 1º Tenente'],
+                                data_promocao_capitao=row['Data Promoção Capitão'],
+                                data_promocao_major=row['Data Promoção Major'],
+                                data_promocao_tenente_coronel=row['Data Promoção Tenente-Coronel'],
+                                data_promocao_coronel=row['Data Promoção Coronel'],
+                                matricula=row['Matrícula'],
+                                id_ci_pmma=row['ID CI PMMA'],
+                                cpf=row['CPF'],
+                                nascimento=row['Data de Nascimento'],
+                                email=row['E-mail'],
+                                cnh_registro=row['CNH Registro'],
+                                cnh_validade=row['CNH Validade'],
+                                categoria=row['Categoria'],
+                                te_insc=row['Título Eleitor Inscrição'],
+                                te_zona=row['Título Eleitor Zona'],
+                                te_secao=row['Título Eleitor Seção'],
+                                banco=row['Banco'],
+                                agencia=row['Agência'],
+                                conta_corrente=row['Conta Corrente'],
+                                tel_celular=row['Telefone Celular'],
+                                tel_residencia=row['Telefone Residência'],
+                                endereco=row['Endereço'],
+                                bairro=row['Bairro'],
+                                municipio_end=row['Município Endereço'],
+                                cep=row['CEP'],
+                                altura=row['Altura'],
+                                peso=row['Peso'],
+                                cutis=row['Cútis'],
+                                sangue=row['Tipo Sanguíneo'],
+                                sexo=row['Sexo'],
+                                pai=row['Nome do Pai'],
+                                mae=row['Nome da Mãe'],
+                                naturalidade=row['Naturalidade'],
+                                estado_civil=row['Estado Civil'],
+                                grau_instrucao=row['Grau de Instrução'],
+                                curso=row['Curso'],
+                                habilidades=row['Habilidades'],
+                                idioma=row['Idioma'],
+                                pasep=row['PASEP'],
+                                ativo=row['Ativo'].strip() == 'Ativo' if row['Ativo'] else None
+                            )
+                            policial.save()  # Salva o objeto Policial no banco de dados
+                        except Exception as e:
+                            # Captura qualquer erro ao tentar criar e salvar o objeto policial
+                            print(f"Erro ao criar o policial para a linha {row['Nome de Guerra']}: {e}")
+                    else:
+                        print("'Nome de Guerra' não encontrado na linha:", row)
+
+                message = "Dados importados com sucesso!"
+            except Exception as e:
+                message = f"Erro ao importar o arquivo CSV: {e}"
+
+        # Processamento de arquivos Excel (XLSX)
+        elif file_type == 'excel':
+            try:
+                # Usando pandas para ler o arquivo Excel
+                df = pd.read_excel(file)
+                
+                # Garantir que as colunas de data estejam no formato correto e tratar valores inválidos
+                df['Data de Inclusão'] = pd.to_datetime(df['Data de Inclusão'], errors='coerce')
+                df['Data de Nascimento'] = pd.to_datetime(df['Data de Nascimento'], errors='coerce')
+                df['Data Promoção Cabo'] = pd.to_datetime(df['Data Promoção Cabo'], errors='coerce')
+                df['Data Promoção 3º Sargento'] = pd.to_datetime(df['Data Promoção 3º Sargento'], errors='coerce')
+                # Repita para outras colunas de data
+                df['Data Promoção 2º Sargento'] = pd.to_datetime(df['Data Promoção 2º Sargento'], errors='coerce')
+                df['Data Promoção 1º Sargento'] = pd.to_datetime(df['Data Promoção 1º Sargento'], errors='coerce')
+                df['Data Promoção Subtenente'] = pd.to_datetime(df['Data Promoção Subtenente'], errors='coerce')
+                df['Data Promoção 2º Tenente'] = pd.to_datetime(df['Data Promoção 2º Tenente'], errors='coerce')
+                df['Data Promoção 1º Tenente'] = pd.to_datetime(df['Data Promoção 1º Tenente'], errors='coerce')
+                df['Data Promoção Capitão'] = pd.to_datetime(df['Data Promoção Capitão'], errors='coerce')
+                df['Data Promoção Major'] = pd.to_datetime(df['Data Promoção Major'], errors='coerce')
+                df['Data Promoção Tenente-Coronel'] = pd.to_datetime(df['Data Promoção Tenente-Coronel'], errors='coerce')
+                df['Data Promoção Coronel'] = pd.to_datetime(df['Data Promoção Coronel'], errors='coerce')
+
+                # Substituindo valores NaT por uma data padrão (1900-01-01)
+                df.fillna(pd.Timestamp('1900-01-01'), inplace=True)
+
+                for _, row in df.iterrows():
+                    try:
+                        Policial.objects.create(
                             nome_guerra=row['Nome de Guerra'],
                             posto_grad=row['Posto/Graduação'],
                             quadro=row['Quadro'],
                             numero_barra=row['Número/Barra'],
-                            ativo=row['Status'] == 'Ativo',  # Ajuste conforme o formato do CSV
                             nome_completo=row['Nome Completo'],
                             campo_juncao=row['Campo de Junção'],
                             upm_classificado=row['UPM Classificado'],
@@ -403,92 +508,10 @@ def importar_dados(request):
                             habilidades=row['Habilidades'],
                             idioma=row['Idioma'],
                             pasep=row['PASEP'],
-                            ativo=row['Ativo'],  # Acessando a coluna 'Ativo' corretamente
+                            ativo=row['Ativo'].strip() == 'Ativo' if row['Ativo'] else None
                         )
-                        policial.save()
-                    else:
-                        print("'Nome de Guerra' não encontrado na linha:", row)
-                message = "Dados importados com sucesso!"
-            except Exception as e:
-                message = f"Erro ao importar o arquivo CSV: {e}"
-        
-        # Processamento de arquivos Excel (XLSX)
-        elif file_type == 'excel':
-            try:
-                # Usando pandas para ler o arquivo Excel
-                df = pd.read_excel(file)
-                
-                for _, row in df.iterrows():
-                    Policial.objects.create(
-                        nome_guerra=row['Nome de Guerra'],
-                        posto_grad=row['Posto/Graduação'],
-                        quadro=row['Quadro'],
-                        numero_barra=row['Número/Barra'],
-                        ativo=row['Status'] == 'Ativo',
-                        nome_completo=row['Nome Completo'],
-                        campo_juncao=row['Campo de Junção'],
-                        upm_classificado=row['UPM Classificado'],
-                        upm_servindo=row['UPM Servindo'],
-                        situacao=row['Situação'],
-                        atividade=row['Atividade'],
-                        destino=row['Destino'],
-                        local=row['Local'],
-                        comportamento=row['Comportamento'],
-                        camiseta=row['Camiseta'],
-                        gandola=row['Gandola'],
-                        calca=row['Calça'],
-                        pe=row['Pé'],
-                        cobertura=row['Cobertura'],
-                        inclusao=row['Data de Inclusão'],
-                        data_promocao_cabo=row['Data Promoção Cabo'],
-                        data_promocao_3_sargento=row['Data Promoção 3º Sargento'],
-                        data_promocao_2_sargento=row['Data Promoção 2º Sargento'],
-                        data_promocao_1_sargento=row['Data Promoção 1º Sargento'],
-                        data_promocao_subtenente=row['Data Promoção Subtenente'],
-                        data_promocao_2_tenente=row['Data Promoção 2º Tenente'],
-                        data_promocao_1_tenente=row['Data Promoção 1º Tenente'],
-                        data_promocao_capitao=row['Data Promoção Capitão'],
-                        data_promocao_major=row['Data Promoção Major'],
-                        data_promocao_tenente_coronel=row['Data Promoção Tenente-Coronel'],
-                        data_promocao_coronel=row['Data Promoção Coronel'],
-                        matricula=row['Matrícula'],
-                        id_ci_pmma=row['ID CI PMMA'],
-                        cpf=row['CPF'],
-                        nascimento=row['Data de Nascimento'],
-                        email=row['E-mail'],
-                        cnh_registro=row['CNH Registro'],
-                        cnh_validade=row['CNH Validade'],
-                        categoria=row['Categoria'],
-                        te_insc=row['Título Eleitor Inscrição'],
-                        te_zona=row['Título Eleitor Zona'],
-                        te_secao=row['Título Eleitor Seção'],
-                        banco=row['Banco'],
-                        agencia=row['Agência'],
-                        conta_corrente=row['Conta Corrente'],
-                        tel_celular=row['Telefone Celular'],
-                        tel_residencia=row['Telefone Residência'],
-                        endereco=row['Endereço'],
-                        bairro=row['Bairro'],
-                        municipio_end=row['Município Endereço'],
-                        cep=row['CEP'],
-                        altura=row['Altura'],
-                        peso=row['Peso'],
-                        cutis=row['Cútis'],
-                        sangue=row['Tipo Sanguíneo'],
-                        sexo=row['Sexo'],
-                        pai=row['Nome do Pai'],
-                        mae=row['Nome da Mãe'],
-                        naturalidade=row['Naturalidade'],
-                        estado_civil=row['Estado Civil'],
-                        grau_instrucao=row['Grau de Instrução'],
-                        curso=row['Curso'],
-                        habilidades=row['Habilidades'],
-                        idioma=row['Idioma'],
-                        pasep=row['PASEP'],
-                        ativo=row['Ativo'],  # Acessando a coluna 'Ativo' corretamente
-
-                    )
-                    policial.save()
+                    except Exception as e:
+                        print(f"Erro ao criar o policial para a linha {row['Nome de Guerra']}: {e}")
                 message = "Dados importados com sucesso!"
             except Exception as e:
                 message = f"Erro ao importar o arquivo Excel: {e}"
@@ -500,75 +523,76 @@ def importar_dados(request):
                 data = json.load(file)
                 
                 for item in data:
-                    policial = Policial.objects.create(
-                        nome_guerra=item['Nome de Guerra'],
-                        posto_grad=item['Posto/Graduação'],
-                        quadro=item['Quadro'],
-                        numero_barra=item['Número/Barra'],
-                        ativo=item['Status'] == 'Ativo',
-                        nome_completo=item['Nome Completo'],
-                        campo_juncao=item['Campo de Junção'],
-                        upm_classificado=item['UPM Classificado'],
-                        upm_servindo=item['UPM Servindo'],
-                        situacao=item['Situação'],
-                        atividade=item['Atividade'],
-                        destino=item['Destino'],
-                        local=item['Local'],
-                        comportamento=item['Comportamento'],
-                        camiseta=item['Camiseta'],
-                        gandola=item['Gandola'],
-                        calca=item['Calça'],
-                        pe=item['Pé'],
-                        cobertura=item['Cobertura'],
-                        inclusao=item['Data de Inclusão'],
-                        data_promocao_cabo=item['Data Promoção Cabo'],
-                        data_promocao_3_sargento=item['Data Promoção 3º Sargento'],
-                        data_promocao_2_sargento=item['Data Promoção 2º Sargento'],
-                        data_promocao_1_sargento=item['Data Promoção 1º Sargento'],
-                        data_promocao_subtenente=item['Data Promoção Subtenente'],
-                        data_promocao_2_tenente=item['Data Promoção 2º Tenente'],
-                        data_promocao_1_tenente=item['Data Promoção 1º Tenente'],
-                        data_promocao_capitao=item['Data Promoção Capitão'],
-                        data_promocao_major=item['Data Promoção Major'],
-                        data_promocao_tenente_coronel=item['Data Promoção Tenente-Coronel'],
-                        data_promocao_coronel=item['Data Promoção Coronel'],
-                        matricula=item['Matrícula'],
-                        id_ci_pmma=item['ID CI PMMA'],
-                        cpf=item['CPF'],
-                        nascimento=item['Data de Nascimento'],
-                        email=item['E-mail'],
-                        cnh_registro=item['CNH Registro'],
-                        cnh_validade=item['CNH Validade'],
-                        categoria=item['Categoria'],
-                        te_insc=item['Título Eleitor Inscrição'],
-                        te_zona=item['Título Eleitor Zona'],
-                        te_secao=item['Título Eleitor Seção'],
-                        banco=item['Banco'],
-                        agencia=item['Agência'],
-                        conta_corrente=item['Conta Corrente'],
-                        tel_celular=item['Telefone Celular'],
-                        tel_residencia=item['Telefone Residência'],
-                        endereco=item['Endereço'],
-                        bairro=item['Bairro'],
-                        municipio_end=item['Município Endereço'],
-                        cep=item['CEP'],
-                        altura=item['Altura'],
-                        peso=item['Peso'],
-                        cutis=item['Cútis'],
-                        sangue=item['Tipo Sanguíneo'],
-                        sexo=item['Sexo'],
-                        pai=item['Nome do Pai'],
-                        mae=item['Nome da Mãe'],
-                        naturalidade=item['Naturalidade'],
-                        estado_civil=item['Estado Civil'],
-                        grau_instrucao=item['Grau de Instrução'],
-                        curso=item['Curso'],
-                        habilidades=item['Habilidades'],
-                        idioma=item['Idioma'],
-                        pasep=item['PASEP'],
-                        ativo=item['Ativo'],  # Acessando a coluna 'Ativo' corretamente
-                    )
-                    policial.save()
+                    try:
+                        policial = Policial.objects.create(
+                            nome_guerra=item['Nome de Guerra'],
+                            posto_grad=item['Posto/Graduação'],
+                            quadro=item['Quadro'],
+                            numero_barra=item['Número/Barra'],
+                            nome_completo=item['Nome Completo'],
+                            campo_juncao=item['Campo de Junção'],
+                            upm_classificado=item['UPM Classificado'],
+                            upm_servindo=item['UPM Servindo'],
+                            situacao=item['Situação'],
+                            atividade=item['Atividade'],
+                            destino=item['Destino'],
+                            local=item['Local'],
+                            comportamento=item['Comportamento'],
+                            camiseta=item['Camiseta'],
+                            gandola=item['Gandola'],
+                            calca=item['Calça'],
+                            pe=item['Pé'],
+                            cobertura=item['Cobertura'],
+                            inclusao=item['Data de Inclusão'],
+                            data_promocao_cabo=item['Data Promoção Cabo'],
+                            data_promocao_3_sargento=item['Data Promoção 3º Sargento'],
+                            data_promocao_2_sargento=item['Data Promoção 2º Sargento'],
+                            data_promocao_1_sargento=item['Data Promoção 1º Sargento'],
+                            data_promocao_subtenente=item['Data Promoção Subtenente'],
+                            data_promocao_2_tenente=item['Data Promoção 2º Tenente'],
+                            data_promocao_1_tenente=item['Data Promoção 1º Tenente'],
+                            data_promocao_capitao=item['Data Promoção Capitão'],
+                            data_promocao_major=item['Data Promoção Major'],
+                            data_promocao_tenente_coronel=item['Data Promoção Tenente-Coronel'],
+                            data_promocao_coronel=item['Data Promoção Coronel'],
+                            matricula=item['Matrícula'],
+                            id_ci_pmma=item['ID CI PMMA'],
+                            cpf=item['CPF'],
+                            nascimento=item['Data de Nascimento'],
+                            email=item['E-mail'],
+                            cnh_registro=item['CNH Registro'],
+                            cnh_validade=item['CNH Validade'],
+                            categoria=item['Categoria'],
+                            te_insc=item['Título Eleitor Inscrição'],
+                            te_zona=item['Título Eleitor Zona'],
+                            te_secao=item['Título Eleitor Seção'],
+                            banco=item['Banco'],
+                            agencia=item['Agência'],
+                            conta_corrente=item['Conta Corrente'],
+                            tel_celular=item['Telefone Celular'],
+                            tel_residencia=item['Telefone Residência'],
+                            endereco=item['Endereço'],
+                            bairro=item['Bairro'],
+                            municipio_end=item['Município Endereço'],
+                            cep=item['CEP'],
+                            altura=item['Altura'],
+                            peso=item['Peso'],
+                            cutis=item['Cútis'],
+                            sangue=item['Tipo Sanguíneo'],
+                            sexo=item['Sexo'],
+                            pai=item['Nome do Pai'],
+                            mae=item['Nome da Mãe'],
+                            naturalidade=item['Naturalidade'],
+                            estado_civil=item['Estado Civil'],
+                            grau_instrucao=item['Grau de Instrução'],
+                            curso=item['Curso'],
+                            habilidades=item['Habilidades'],
+                            idioma=item['Idioma'],
+                            pasep=item['PASEP'],
+                            ativo=item['Ativo'],  # Acessando a coluna 'Ativo' corretamente
+                        )
+                    except Exception as e:
+                        print(f"Erro ao criar o policial para o item {item['Nome de Guerra']}: {e}")
                 message = "Dados importados com sucesso!"
             except Exception as e:
                 message = f"Erro ao importar o arquivo JSON: {e}"
@@ -580,6 +604,7 @@ def importar_dados(request):
 
     print("Acessando a view de importação de dados")  # Debug
     return render(request, 'policiais/importar_dados/importar_dados.html')
+
 
 
 #############################################
