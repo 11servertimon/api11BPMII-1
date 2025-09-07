@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Relatório por Posto/Graduação</h2>
+
+    <!-- Filtros -->
+    <form method="GET" action="{% url 'relatorio_por_posto_graduacao' %}">
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label for="posto">Posto</label>
+                <select class="form-control" id="posto" name="posto">
+                    <option value="">Selecione</option>
+                    <option value="tenente">Tenente</option>
+                    <option value="capitao">Capitão</option>
+                    <option value="major">Major</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="graduacao">Graduação</label>
+                <select class="form-control" id="graduacao" name="graduacao">
+                    <option value="">Selecione</option>
+                    <option value="soldado">Soldado</option>
+                    <option value="sargento">Sargento</option>
+                    <option value="subtenente">Subtenente</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary">Filtrar</button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Tabela de resultados -->
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Nome</th>
+                <th>Matrícula</th>
+                <th>Posto</th>
+                <th>Graduação</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for militar in militares %}
+            <tr>
+                <td>{{ militar.nome }}</td>
+                <td>{{ militar.matricula }}</td>
+                <td>{{ militar.posto }}</td>
+                <td>{{ militar.graduacao }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4">Nenhum dado encontrado.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Botões de exportação -->
+    <div class="mt-3">
+        <a href="{% url 'exportar_relatorio_por_posto_graduacao' %}" class="btn btn-success">Exportar para CSV</a>
+        <a href="{% url 'exportar_pdf_relatorio_por_posto_graduacao' %}" class="btn btn-danger">Exportar para PDF</a>
+    </div>
+</div>
+{% endblock %}

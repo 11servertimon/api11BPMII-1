@@ -760,23 +760,23 @@ def exportar_militares(request):
 
 @login_required
 def relatorio_situacao(request):
-    return render(request, 'relatorios/situacao.html')
+    return render(request, 'relatorio/por_situacao/relatorio_situacao.html')
 
 @login_required
 def relatorio_posto(request):
-    return render(request, 'relatorios/posto.html')
+    return render(request, 'relatorio/por_posto/relatorio_posto.html')
 
 @login_required
 def relatorio_quadro(request):
-    return render(request, 'relatorios/quadro.html')
+    return render(request, 'relatorio/por_quadro/relatorio_quadro.html')
 
 @login_required
 def relatorio_upm(request):
-    return render(request, 'relatorios/upm.html')
+    return render(request, 'relatorio/por_upm/relatorio_upm.html')
 
 @login_required
 def estatisticas_gerais(request):
-    return render(request, 'relatorios/estatisticas.html')
+    return render(request, 'relatorio/estatisticas_gerais.html')
 
 ##############################################
 ############# VIEWS DE CONSULTAS #############

@@ -97,11 +97,11 @@
                         Relatórios
                     </a>
                     <div class="collapse submenu" id="relatoriosMenu">
-                        <a href="#" class="nav-link">Por Situação</a>
-                        <a href="#" class="nav-link">Por Posto/Graduação</a>
-                        <a href="#" class="nav-link">Por Quadro</a>
-                        <a href="#" class="nav-link">Por UPM</a>
-                        <a href="#" class="nav-link">Estatísticas Gerais</a>
+                        <a href="{% url 'relatorio_situacao' %}" class="nav-link">Por Situação</a>
+                        <a href="{% url 'relatorio_posto' %}" class="nav-link">Por Posto/Graduação</a>
+                        <a href="{% url 'relatorio_quadro' %}" class="nav-link">Por Quadro</a>
+                        <a href="{% url 'relatorio_upm' %}" class="nav-link">Por UPM</a>
+                        <a href="{% url 'estatisticas_gerais' %}" class="nav-link">Estatísticas Gerais</a>
                     </div>
                 </li>
                 

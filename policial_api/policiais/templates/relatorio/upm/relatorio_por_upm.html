@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Relatório por UPM</h2>
+
+    <!-- Filtros -->
+    <form method="GET" action="{% url 'relatorio_por_upm' %}">
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label for="upm">UPM</label>
+                <select class="form-control" id="upm" name="upm">
+                    <option value="">Selecione</option>
+                    <option value="upm1">UPM 1</option>
+                    <option value="upm2">UPM 2</option>
+                    <option value="upm3">UPM 3</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary">Filtrar</button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Tabela de resultados -->
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Nome</th>
+                <th>Matrícula</th>
+                <th>UPM</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for militar in militares %}
+            <tr>
+                <td>{{ militar.nome }}</td>
+                <td>{{ militar.matricula }}</td>
+                <td>{{ militar.upm }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3">Nenhum dado encontrado.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Botões de exportação -->
+    <div class="mt-3">
+        <a href="{% url 'exportar_relatorio_por_upm' %}" class="btn btn-success">Exportar para CSV</a>
+        <a href="{% url 'exportar_pdf_relatorio_por_upm' %}" class="btn btn-danger">Exportar para PDF</a>
+    </div>
+</div>
+{% endblock %}

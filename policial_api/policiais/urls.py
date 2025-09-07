@@ -60,6 +60,9 @@ urlpatterns = [
     path('relatorios/quadro/', views.relatorio_quadro, name='relatorio_quadro'),
     path('relatorios/upm/', views.relatorio_upm, name='relatorio_upm'),
     path('relatorios/estatisticas/', views.estatisticas_gerais, name='estatisticas_gerais'),
+    path('relatorios/situacao/exportar/csv/', views.exportar_relatorio_situacao_csv, name='exportar_relatorio_situacao'),
+    path('relatorios/situacao/exportar/pdf/', views.exportar_relatorio_situacao_pdf, name='exportar_pdf_relatorio_situacao'),
+
     
     # Consultas
     path('consultas/avancada/', views.consulta_avancada, name='consulta_avancada'),
