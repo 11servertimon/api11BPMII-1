@@ -1,5 +1,6 @@
 from django.urls import path
 from . import views
+from . import api_views
 from .views import (
     PolicialListCreateView, 
     PolicialDetailView,
@@ -62,8 +63,9 @@ urlpatterns = [
     path('relatorios/estatisticas/', views.estatisticas_gerais, name='estatisticas_gerais'),
     path('relatorios/situacao/exportar/csv/', views.exportar_relatorio_situacao_csv, name='exportar_relatorio_situacao'),
     path('relatorios/situacao/exportar/pdf/', views.exportar_relatorio_situacao_pdf, name='exportar_pdf_relatorio_situacao'),
+    path('relatorios/posto/exportar/csv/', views.exportar_relatorio_postos_csv, name='exportar_relatorio_postos'),
+    path('relatorios/posto/exportar/pdf/', views.exportar_relatorio_postos_pdf, name='exportar_pdf_relatorio_postos'),
 
-    
     # Consultas
     path('consultas/avancada/', views.consulta_avancada, name='consulta_avancada'),
     path('consultas/nome/', views.consulta_nome, name='consulta_nome'),
