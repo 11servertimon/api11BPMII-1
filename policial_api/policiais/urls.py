@@ -62,8 +62,15 @@ urlpatterns = [
     path('relatorios/estatisticas/', views.estatisticas_gerais, name='estatisticas_gerais'),
     path('relatorios/situacao/exportar/csv/', views.exportar_relatorio_situacao_csv, name='exportar_relatorio_situacao'),
     path('relatorios/situacao/exportar/pdf/', views.exportar_relatorio_situacao_pdf, name='exportar_pdf_relatorio_situacao'),
+    path('relatorios/posto/exportar/csv/', views.exportar_relatorio_posto_csv, name='exportar_relatorio_posto_csv'),
+    path('relatorios/posto/exportar/pdf/', views.exportar_relatorio_posto_pdf, name='exportar_relatorio_posto_pdf'),
+    path('relatorios/quadro/exportar/csv/', views.exportar_relatorio_quadro_csv, name='exportar_relatorio_quadro'),
+    path('relatorios/quadro/exportar/pdf/', views.exportar_relatorio_quadro_pdf, name='exportar_relatorio_quadro_pdf'),
+    path('relatorios/upm/exportar/csv/', views.exportar_relatorio_upm_csv, name='exportar_relatorio_upm'),
+    path('relatorios/upm/exportar/pdf/', views.exportar_relatorio_upm_pdf, name='exportar_relatorio_upm_pdf'),
+    path('relatorios/estatisticas/exportar/csv/', views.exportar_estatisticas_gerais_csv, name='exportar_estatisticas_gerais'),
+    path('relatorios/estatisticas/exportar/pdf/', views.exportar_estatisticas_gerais_pdf, name='exportar_estatisticas_gerais_pdf'),
 
-    
     # Consultas
     path('consultas/avancada/', views.consulta_avancada, name='consulta_avancada'),
     path('consultas/nome/', views.consulta_nome, name='consulta_nome'),
@@ -84,7 +91,7 @@ urlpatterns = [
     path('perfil/', views.perfil_usuario, name='perfil_usuario'),
     path('perfil/alterar-senha/', views.alterar_senha, name='alterar_senha'),
     path('perfil/preferencias/', views.preferencias_usuario, name='preferencias_usuario'),
-    
+
     # Logout
     path('logout/', views.custom_logout, name='logout'),
 ]

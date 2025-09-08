@@ -757,26 +757,552 @@ def exportar_militares(request):
 ############# VIEWS DE RELATÓRIOS E CONSULTAS #############
 ###########################################################
 
-
+# 01 RELATÓRIO DE SITUAÇÃO ********************************************************
 @login_required
 def relatorio_situacao(request):
-    return render(request, 'relatorio/por_situacao/relatorio_situacao.html')
+    # Definir as opções de situação diretamente do modelo (se estiverem armazenadas lá)
+    situacao_choices = Policial.SITUACAO_CHOICES  # Usando as choices do modelo
+
+    # Obter parâmetros de filtro
+    situacao = request.GET.get('situacao', '')
+    data_inicio = request.GET.get('data_inicio', '')
+    data_fim = request.GET.get('data_fim', '')
+
+    # Filtrar os dados de policiais com base nos parâmetros
+    militares = Policial.objects.all()
+
+    if situacao:
+        militares = militares.filter(situacao=situacao)
+    if data_inicio:
+        militares = militares.filter(data_atualizacao__gte=data_inicio)
+    if data_fim:
+        militares = militares.filter(data_atualizacao__lte=data_fim)
+
+    # Passar os dados para o template
+    return render(request, 'relatorio/por_situacao/relatorio_situacao.html', {
+        'militares': militares,
+        'situacao_choices': situacao_choices,  # Passando as opções para o template
+    })
+
+
+def exportar_relatorio_situacao_csv(request):
+    # Obter parâmetros de filtro
+    situacao = request.GET.get('situacao', '')
+    data_inicio = request.GET.get('data_inicio', '')
+    data_fim = request.GET.get('data_fim', '')
+
+    # Filtrar os policiais com base nos parâmetros
+    policiais = Policial.objects.all()
+
+    if situacao:
+        policiais = policiais.filter(situacao=situacao)
+    if data_inicio:
+        policiais = policiais.filter(data_atualizacao__gte=data_inicio)
+    if data_fim:
+        policiais = policiais.filter(data_atualizacao__lte=data_fim)
+
+    # Criar uma resposta HTTP com conteúdo tipo CSV
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="relatorio_situacao.csv"'
+
+    # Criar o escritor de CSV
+    writer = csv.writer(response)
+    writer.writerow(['Nome', 'Matrícula', 'Situação', 'Data de Atualização'])  # Cabeçalho do CSV
+
+    # Escrever os dados no CSV
+    for policial in policiais:
+        writer.writerow([policial.nome, policial.matricula, policial.situacao, policial.data_atualizacao])
+
+    return response
+
+
+def exportar_relatorio_situacao_pdf(request):
+    # Obter parâmetros de filtro
+    situacao = request.GET.get('situacao', '')
+    data_inicio = request.GET.get('data_inicio', '')
+    data_fim = request.GET.get('data_fim', '')
+
+    # Filtrar os policiais com base nos parâmetros
+    policiais = Policial.objects.all()
+
+    if situacao:
+        policiais = policiais.filter(situacao=situacao)
+    if data_inicio:
+        policiais = policiais.filter(data_atualizacao__gte=data_inicio)
+    if data_fim:
+        policiais = policiais.filter(data_atualizacao__lte=data_fim)
+
+    # Criar uma resposta HTTP com conteúdo tipo PDF
+    response = HttpResponse(content_type='application/pdf')
+    response['Content-Disposition'] = 'attachment; filename="relatorio_situacao.pdf"'
+
+    # Criar o PDF
+    p = canvas.Canvas(response, pagesize=letter)
+    width, height = letter
+
+    # Adicionar título
+    p.setFont("Helvetica-Bold", 16)
+    p.drawString(200, height - 50, "Relatório de Situação")
+
+    # Adicionar cabeçalho da tabela
+    p.setFont("Helvetica-Bold", 12)
+    y_position = height - 100
+    p.drawString(50, y_position, "Nome")
+    p.drawString(150, y_position, "Matrícula")
+    p.drawString(250, y_position, "Situação")
+    p.drawString(350, y_position, "Data de Atualização")
+
+    # Adicionar dados dos policiais
+    p.setFont("Helvetica", 10)
+    y_position -= 20
+    for policial in policiais:
+        if y_position < 50:
+            p.showPage()  # Cria uma nova página se necessário
+            y_position = height - 50  # Reinicia a posição para o topo da página
+            p.setFont("Helvetica-Bold", 12)
+            p.drawString(50, y_position, "Nome")
+            p.drawString(150, y_position, "Matrícula")
+            p.drawString(250, y_position, "Situação")
+            p.drawString(350, y_position, "Data de Atualização")
+            y_position -= 20
+            p.setFont("Helvetica", 10)
+
+        # Adiciona os dados dos policiais
+        p.drawString(50, y_position, policial.nome or '')
+        p.drawString(150, y_position, policial.matricula or '')
+        p.drawString(250, y_position, policial.situacao or '')
+        p.drawString(350, y_position, str(policial.data_atualizacao) if policial.data_atualizacao else '')
+
+        y_position -= 20  # Move para a próxima linha
+
+    # Salva o PDF
+    p.save()
+
+    return response
+
+# 02 RELATÓRIO DE POSTO *******************************************************
 
 @login_required
 def relatorio_posto(request):
-    return render(request, 'relatorio/por_posto/relatorio_posto.html')
+    # Definir as opções de posto e graduação
+    posto_choices = Policial.POSTO_GRADUACAO_CHOICES  # Usando as choices do modelo
+    graduacao_choices = Policial.QUADRO_CHOICES  # Ou outra escolha relevante para graduação
+
+    # Obter parâmetros de filtro
+    posto = request.GET.get('posto', '')
+    graduacao = request.GET.get('graduacao', '')
+
+    # Filtrar os dados de policiais com base nos parâmetros
+    militares = Policial.objects.all()
+
+    if posto:
+        militares = militares.filter(posto=posto)
+    if graduacao:
+        militares = militares.filter(graduacao=graduacao)
+
+    # Passar os dados para o template
+    return render(request, 'relatorio/por_posto/relatorio_posto.html', {
+        'militares': militares,
+        'posto_choices': posto_choices,  # Passando as opções de posto para o template
+        'graduacao_choices': graduacao_choices,  # Passando as opções de graduação para o template
+    })
+
+@login_required
+def exportar_relatorio_posto_csv(request):
+    # Obter parâmetros de filtro
+    situacao = request.GET.get('situacao', '')
+    data_inicio = request.GET.get('data_inicio', '')
+    data_fim = request.GET.get('data_fim', '')
+
+    # Filtrar os policiais com base nos parâmetros
+    policiais = Policial.objects.all()  # Aqui estava 'Militar', alterado para 'Policial'
+
+    if situacao:
+        policiais = policiais.filter(situacao=situacao)
+    if data_inicio:
+        policiais = policiais.filter(data_atualizacao__gte=data_inicio)
+    if data_fim:
+        policiais = policiais.filter(data_atualizacao__lte=data_fim)
+
+    # Criar uma resposta HTTP com conteúdo tipo CSV
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="relatorio_situacao.csv"'
+
+    # Criar o escritor de CSV
+    writer = csv.writer(response)
+    writer.writerow(['Nome', 'Matrícula', 'Situação', 'Data de Atualização'])  # Cabeçalho do CSV
+
+    # Escrever os dados no CSV
+    for policial in policiais:
+        writer.writerow([policial.nome, policial.matricula, policial.situacao, policial.data_atualizacao])
+
+    return response
+
+@login_required
+def exportar_relatorio_posto_pdf(request):
+    # Obter parâmetros de filtro
+    posto_grad = request.GET.get('posto_grad', '')
+    data_inicio = request.GET.get('data_inicio', '')
+    data_fim = request.GET.get('data_fim', '')
+
+    # Filtrar os policiais com base nos parâmetros
+    policiais = Policial.objects.all()
+
+    if posto_grad:
+        policiais = policiais.filter(posto_grad=posto_grad)
+    if data_inicio:
+        policiais = policiais.filter(inclusao__gte=data_inicio)
+    if data_fim:
+        policiais = policiais.filter(inclusao__lte=data_fim)
+
+    # Criar uma resposta HTTP com conteúdo tipo PDF
+    response = HttpResponse(content_type='application/pdf')
+    response['Content-Disposition'] = 'attachment; filename="relatorio_posto.pdf"'
+
+    # Criar o PDF
+    p = canvas.Canvas(response, pagesize=letter)
+    width, height = letter
+
+    # Adicionar título
+    p.setFont("Helvetica-Bold", 16)
+    p.drawString(200, height - 50, "Relatório por Posto/Graduação")
+
+    # Adicionar cabeçalho da tabela
+    p.setFont("Helvetica-Bold", 12)
+    y_position = height - 100
+    p.drawString(50, y_position, "Nome de Guerra")
+    p.drawString(200, y_position, "Posto/Graduação")
+    p.drawString(350, y_position, "Matrícula")
+    p.drawString(450, y_position, "Data de Inclusão")
+
+    # Adicionar dados dos policiais
+    p.setFont("Helvetica", 10)
+    y_position -= 20
+    for policial in policiais:
+        if y_position < 50:
+            p.showPage()  # Cria uma nova página se necessário
+            y_position = height - 50  # Reinicia a posição para o topo da página
+            p.setFont("Helvetica-Bold", 12)
+            p.drawString(50, y_position, "Nome de Guerra")
+            p.drawString(200, y_position, "Posto/Graduação")
+            p.drawString(350, y_position, "Matrícula")
+            p.drawString(450, y_position, "Data de Inclusão")
+            y_position -= 20
+            p.setFont("Helvetica", 10)
+
+        # Adiciona os dados dos policiais
+        p.drawString(50, y_position, policial.nome_guerra or '')
+        p.drawString(200, y_position, policial.posto_grad or '')
+        p.drawString(350, y_position, policial.matricula or '')
+        p.drawString(450, y_position, policial.inclusao.strftime('%Y-%m-%d') if policial.inclusao else '')
+        
+        y_position -= 20  # Move para a próxima linha
+
+    # Salva o PDF
+    p.save()
+
+    return response
+
+# 03 RELATÓRIO POR QUADRO *******************************************************
 
 @login_required
 def relatorio_quadro(request):
-    return render(request, 'relatorio/por_quadro/relatorio_quadro.html')
+    # Definindo as opções de quadro
+    quadro_choices = Policial.QUADRO_CHOICES  # Usando as choices definidas no modelo
+
+    # Obter parâmetros de filtro
+    quadro = request.GET.get('quadro', '')
+
+    # Filtrar os dados de militares com base nos parâmetros
+    militares = Policial.objects.all()
+
+    if quadro:
+        militares = militares.filter(quadro=quadro)
+
+    # Passar os dados para o template
+    return render(request, 'relatorio/quadro/relatorio_quadro.html', {
+        'militares': militares,
+        'quadro_choices': quadro_choices,  # Passando as opções de quadro para o template
+    })
+
+@login_required
+def exportar_relatorio_quadro_csv(request):
+    # Obter parâmetros de filtro
+    quadro = request.GET.get('quadro', '')
+    data_inicio = request.GET.get('data_inicio', '')
+    data_fim = request.GET.get('data_fim', '')
+
+    # Filtrar os policiais com base nos parâmetros
+    policiais = Policial.objects.all()
+
+    if quadro:
+        policiais = policiais.filter(quadro=quadro)
+    if data_inicio:
+        policiais = policiais.filter(inclusao__gte=data_inicio)
+    if data_fim:
+        policiais = policiais.filter(inclusao__lte=data_fim)
+
+    # Criar uma resposta HTTP com conteúdo tipo CSV
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="relatorio_quadro.csv"'
+
+    # Criar o escritor de CSV
+    writer = csv.writer(response)
+    writer.writerow(['Nome de Guerra', 'Posto/Graduação', 'Quadro', 'Matrícula', 'Data de Inclusão'])  # Cabeçalho do CSV
+    # Escrever os dados no CSV
+    for policial in policiais:
+        writer.writerow([policial.nome_guerra, policial.posto_grad, policial.quadro, policial.matricula, policial.inclusao])
+    return response
+
+@login_required
+def exportar_relatorio_quadro_pdf(request):
+    # Obter parâmetros de filtro
+    quadro = request.GET.get('quadro', '')
+    data_inicio = request.GET.get('data_inicio', '')
+    data_fim = request.GET.get('data_fim', '')
+
+    # Filtrar os policiais com base nos parâmetros
+    policiais = Policial.objects.all()
+
+    if quadro:
+        policiais = policiais.filter(quadro=quadro)
+    if data_inicio:
+        policiais = policiais.filter(inclusao__gte=data_inicio)
+    if data_fim:
+        policiais = policiais.filter(inclusao__lte=data_fim)
+
+    # Criar uma resposta HTTP com conteúdo tipo PDF
+    response = HttpResponse(content_type='application/pdf')
+    response['Content-Disposition'] = 'attachment; filename="relatorio_quadro.pdf"'
+
+    # Criar o PDF
+    p = canvas.Canvas(response, pagesize=letter)
+    width, height = letter
+
+    # Adicionar título
+    p.setFont("Helvetica-Bold", 16)
+    p.drawString(200, height - 50, "Relatório por Quadro")
+
+    # Adicionar cabeçalho da tabela
+    p.setFont("Helvetica-Bold", 12)
+    y_position = height - 100
+    p.drawString(50, y_position, "Nome de Guerra")
+    p.drawString(200, y_position, "Posto/Graduação")
+    p.drawString(350, y_position, "Quadro")
+    p.drawString(450, y_position, "Matrícula")
+    p.drawString(550, y_position, "Data de Inclusão")
+
+    # Adicionar dados dos policiais
+    p.setFont("Helvetica", 10)
+    y_position -= 20
+    for policial in policiais:
+        if y_position < 50:
+            p.showPage()  # Cria uma nova página se necessário
+            y_position = height - 50  # Reinicia a posição para o topo da página
+            p.setFont("Helvetica-Bold", 12)
+            p.drawString(50, y_position, "Nome de Guerra")
+            p.drawString(200, y_position, "Posto/Graduação")
+            p.drawString(350, y_position, "Quadro")
+            p.drawString(450, y_position, "Matrícula")
+            p.drawString(550, y_position, "Data de Inclusão")
+            y_position -= 20
+            p.setFont("Helvetica", 10)
+        # Adiciona os dados dos policiais
+        p.drawString(50, y_position, policial.nome_guerra or '')
+        p.drawString(200, y_position, policial.posto_grad or '')
+        p.drawString(350, y_position, policial.quadro or '')
+        p.drawString(450, y_position, policial.matricula or '')
+        p.drawString(550, y_position, policial.inclusao.strftime('%Y-%m-%d') if policial.inclusao else '')
+        y_position -= 20  # Move para a próxima linha
+    # Salva o PDF
+    p.save()
+    return response
+
+
+# 04 RELATÓRIO POR UPM *******************************************************
 
 @login_required
 def relatorio_upm(request):
-    return render(request, 'relatorio/por_upm/relatorio_upm.html')
+    # Acessando as choices do campo 'upm_classificado' no formulário
+    upm_classificado_choices = PolicialForm.base_fields['upm_classificado'].choices  # Obter as choices do formulário
+    
+    # Obter parâmetros de filtro
+    upm_classificado = request.GET.get('upm_classificado', '')
+
+    # Filtrar os dados de policiais com base no parâmetro 'upm_classificado'
+    militares = Policial.objects.all()
+
+    if upm_classificado:
+        militares = militares.filter(upm_classificado=upm_classificado)
+
+    # Passar os dados para o template
+    return render(request, 'relatorio/upm/relatorio_upm.html', {
+        'militares': militares,
+        'upm_classificado_choices': upm_classificado_choices,  # Passando as choices para o template
+    })
+
+
+@login_required
+def exportar_relatorio_upm_csv(request):
+    # Obter parâmetros de filtro
+    upm_servindo = request.GET.get('upm_servindo', '')
+    data_inicio = request.GET.get('data_inicio', '')
+    data_fim = request.GET.get('data_fim', '')
+
+    # Filtrar os policiais com base nos parâmetros
+    policiais = Policial.objects.all()
+
+    if upm_servindo:
+        policiais = policiais.filter(upm_servindo=upm_servindo)
+    if data_inicio:
+        policiais = policiais.filter(inclusao__gte=data_inicio)
+    if data_fim:
+        policiais = policiais.filter(inclusao__lte=data_fim)
+
+    # Criar uma resposta HTTP com conteúdo tipo CSV
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="relatorio_upm.csv"'
+
+    # Criar o escritor de CSV
+    writer = csv.writer(response)
+    writer.writerow(['Nome de Guerra', 'Posto/Graduação', 'UPM Servindo', 'Matrícula', 'Data de Inclusão'])
+    # Escrever os dados no CSV
+    for policial in policiais:
+        writer.writerow([policial.nome_guerra, policial.posto_grad, policial.upm_servindo, policial.matricula, policial.inclusao])
+    return response
+
+@login_required
+def exportar_relatorio_upm_pdf(request):
+    # Obter parâmetros de filtro
+    upm_servindo = request.GET.get('upm_servindo', '')
+    data_inicio = request.GET.get('data_inicio', '')
+    data_fim = request.GET.get('data_fim', '')
+
+    # Filtrar os policiais com base nos parâmetros
+    policiais = Policial.objects.all()
+
+    if upm_servindo:
+        policiais = policiais.filter(upm_servindo=upm_servindo)
+    if data_inicio:
+        policiais = policiais.filter(inclusao__gte=data_inicio)
+    if data_fim:
+        policiais = policiais.filter(inclusao__lte=data_fim)
+
+    # Criar uma resposta HTTP com conteúdo tipo PDF
+    response = HttpResponse(content_type='application/pdf')
+    response['Content-Disposition'] = 'attachment; filename="relatorio_upm.pdf"'
+
+    # Criar o PDF
+    p = canvas.Canvas(response, pagesize=letter)
+    width, height = letter
+
+    # Adicionar título
+    p.setFont("Helvetica-Bold", 16)
+    p.drawString(200, height - 50, "Relatório por UPM Servindo")
+
+    # Adicionar cabeçalho da tabela
+    p.setFont("Helvetica-Bold", 12)
+    y_position = height - 100
+    p.drawString(50, y_position, "Nome de Guerra")
+    p.drawString(200, y_position, "Posto/Graduação")
+    p.drawString(350, y_position, "UPM Servindo")
+    p.drawString(450, y_position, "Matrícula")
+    p.drawString(550, y_position, "Data de Inclusão")
+
+    # Adicionar dados dos policiais
+    p.setFont("Helvetica", 10)
+    y_position -= 20
+    for policial in policiais:
+        if y_position < 50:
+            p.showPage()  # Cria uma nova página se necessário
+            y_position = height - 50  # Reinicia a posição para o topo da página
+            p.setFont("Helvetica-Bold", 12)
+            p.drawString(50, y_position, "Nome de Guerra")
+            p.drawString(200, y_position, "Posto/Graduação")
+            p.drawString(350, y_position, "UPM Servindo")
+            p.drawString(450, y_position, "Matrícula")
+            p.drawString(550, y_position, "Data de Inclusão")
+            y_position -= 20
+            p.setFont("Helvetica", 10)
+        # Adiciona os dados dos policiais
+        p.drawString(50, y_position, policial.nome_guerra or '')
+        p.drawString(200, y_position, policial.posto_grad or '')
+        p.drawString(350, y_position, policial.upm_servindo or '')
+        p.drawString(450, y_position, policial.matricula or '')
+        p.drawString(550, y_position, policial.inclusao.strftime('%Y-%m-%d') if policial.inclusao else '')
+        y_position -= 20  # Move para a próxima linha
+    # Salva o PDF
+    p.save()
+    return response
+
+
+
+
+##########################################################
+##########################################################
+##########################################################
+
+
+
+
+# 05 ESTATISTICAS GERAIS *******************************************************
 
 @login_required
 def estatisticas_gerais(request):
-    return render(request, 'relatorio/estatisticas_gerais.html')
+    return render(request, 'relatorio/estatisticas_gerais/estatisticas_gerais.html')
+
+@login_required
+def exportar_estatisticas_gerais_csv(request):
+    # Obter dados estatísticos
+    total_policiais = Policial.objects.count()
+    total_ativos = Policial.objects.filter(ativo=True).count()
+    total_inativos = Policial.objects.filter(ativo=False).count()
+
+    # Criar uma resposta HTTP com conteúdo tipo CSV
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="estatisticas_gerais.csv"'
+
+    # Criar o escritor de CSV
+    writer = csv.writer(response)
+    writer.writerow(['Métrica', 'Valor'])
+    writer.writerow(['Total de Policiais', total_policiais])
+    writer.writerow(['Total de Policiais Ativos', total_ativos])
+    writer.writerow(['Total de Policiais Inativos', total_inativos])    
+    return response
+
+@login_required
+def exportar_estatisticas_gerais_pdf(request):
+    # Obter dados estatísticos
+    total_policiais = Policial.objects.count()
+    total_ativos = Policial.objects.filter(ativo=True).count()
+    total_inativos = Policial.objects.filter(ativo=False).count()
+
+    # Criar uma resposta HTTP com conteúdo tipo PDF
+    response = HttpResponse(content_type='application/pdf')
+    response['Content-Disposition'] = 'attachment; filename="estatisticas_gerais.pdf"'
+
+    # Criar o PDF
+    p = canvas.Canvas(response, pagesize=letter)
+    width, height = letter
+
+    # Adicionar título
+    p.setFont("Helvetica-Bold", 16)
+    p.drawString(200, height - 50, "Estatísticas Gerais")
+
+    # Adicionar dados estatísticos
+    p.setFont("Helvetica", 12)
+    y_position = height - 100
+    p.drawString(50, y_position, f"Total de Policiais: {total_policiais}")
+    y_position -= 20
+    p.drawString(50, y_position, f"Total de Policiais Ativos: {total_ativos}")
+    y_position -= 20
+    p.drawString(50, y_position, f"Total de Policiais Inativos: {total_inativos}")
+
+    # Salva o PDF
+    p.save()
+
+    return response 
+###############################################
 
 ##############################################
 ############# VIEWS DE CONSULTAS #############
