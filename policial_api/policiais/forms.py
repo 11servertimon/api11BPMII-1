@@ -21,6 +21,8 @@ class PolicialForm(forms.ModelForm):
             'upm_classificado': forms.Select(attrs={'class': 'form-control'}),
             'upm_servindo': forms.TextInput(attrs={'class': 'form-control'}),
             'situacao': forms.Select(attrs={'class': 'form-control'}),
+            'data_de_inicio': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'data_de_retorno': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
             'atividade': forms.Select(attrs={'class': 'form-control'}),
             'destino': forms.Select(attrs={'class': 'form-control'}),
             'local': forms.TextInput(attrs={'class': 'form-control'}),
