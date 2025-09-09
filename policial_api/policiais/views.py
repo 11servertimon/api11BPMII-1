@@ -882,47 +882,8 @@ def exportar_relatorio_situacao_pdf(request):
 
 # 02 RELATÓRIO DE POSTO *******************************************************
 
-from django.http import HttpResponse
-import csv
-
-def exportar_relatorio_situacao_csv(request):
-    # Lógica para gerar o CSV
-    response = HttpResponse(content_type='text/csv')
-    response['Content-Disposition'] = 'attachment; filename="relatorio_situacao.csv"'
-    
-    writer = csv.writer(response)
-    writer.writerow(['Nome', 'Matrícula', 'Situação', 'Data de Atualização'])
-    
-    # Adicione os dados do relatório à tabela CSV
-    # Supondo que você tenha uma lista de 'militares'
-    militares = [
-        {"nome": "João", "matricula": "123", "situacao": "Ativo", "data_atualizacao": "2025-09-01"},
-        {"nome": "Maria", "matricula": "124", "situacao": "Inativo", "data_atualizacao": "2025-08-15"},
-        # Adicione outros dados conforme necessário
-    ]
-    
-    for militar in militares:
-        writer.writerow([militar['nome'], militar['matricula'], militar['situacao'], militar['data_atualizacao']])
-    
-    return response
-
-#**********************************************************#
-
-def exportar_relatorio_situacao_pdf(request):
-    # Lógica para gerar o PDF
-    response = HttpResponse(content_type='application/pdf')
-    response['Content-Disposition'] = 'attachment; filename="relatorio_situacao.pdf"'
-    
-    # Lógica para gerar PDF
-    # Por exemplo, usando uma biblioteca como ReportLab ou outro método para criar PDFs
-    
-    return response
-
-#**********************************************************#
-
 @login_required
 def relatorio_posto(request):
-<<<<<<< HEAD
     # Definir as opções de posto e graduação
     posto_choices = Policial.POSTO_GRADUACAO_CHOICES  # Usando as choices do modelo
     graduacao_choices = Policial.QUADRO_CHOICES  # Ou outra escolha relevante para graduação
@@ -974,34 +935,10 @@ def exportar_relatorio_posto_csv(request):
     # Escrever os dados no CSV
     for policial in policiais:
         writer.writerow([policial.nome, policial.matricula, policial.situacao, policial.data_atualizacao])
-=======
-    return render(request, 'relatorio/por_posto_graduacao/relatorio_posto.html')
-
-@login_required
-def exportar_relatorio_postos_csv(request):
-    # Lógica para gerar o CSV
-    response = HttpResponse(content_type='text/csv')
-    response['Content-Disposition'] = 'attachment; filename="relatorio_postos.csv"'
-
-    writer = csv.writer(response)
-    writer.writerow(['Nome', 'Matrícula', 'Posto', 'Graduação'])
-
-    # Adicione os dados do relatório à tabela CSV
-    # Supondo que você tenha uma lista de 'militares'
-    militares = [
-        {"nome": "João", "matricula": "123", "posto": "Tenente", "graduacao": "Sargento"},
-        {"nome": "Maria", "matricula": "124", "posto": "Capitão", "graduacao": "Subtenente"},
-        # Adicione outros dados conforme necessário
-    ]
-
-    for militar in militares:
-        writer.writerow([militar['nome'], militar['matricula'], militar['posto'], militar['graduacao']])
->>>>>>> main
 
     return response
 
 @login_required
-<<<<<<< HEAD
 def exportar_relatorio_posto_pdf(request):
     # Obter parâmetros de filtro
     posto_grad = request.GET.get('posto_grad', '')
@@ -1067,19 +1004,6 @@ def exportar_relatorio_posto_pdf(request):
     return response
 
 # 03 RELATÓRIO POR QUADRO *******************************************************
-=======
-def exportar_relatorio_postos_pdf(request):
-    # Lógica para gerar o PDF
-    response = HttpResponse(content_type='application/pdf')
-    response['Content-Disposition'] = 'attachment; filename="relatorio_postos.pdf"'
-
-    # Lógica para gerar PDF
-    # Por exemplo, usando uma biblioteca como ReportLab ou outro método para criar PDFs
-
-    return response
-
-#**********************************************************#
->>>>>>> main
 
 @login_required
 def relatorio_quadro(request):
