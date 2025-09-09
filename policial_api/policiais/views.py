@@ -1043,11 +1043,11 @@ def exportar_relatorio_situacao_pdf(request):
             p.setFont("Helvetica", 10)
 
         # Adiciona os dados dos policiais
-        p.drawString(50, y_position, policial.nome or '')
+        p.drawString(50, y_position, policial.nome_guerra or '')
         p.drawString(150, y_position, policial.matricula or '')
         p.drawString(250, y_position, policial.situacao or '')
-        p.drawString(350, y_position, str(policial.data_atualizacao)
-                     if policial.data_atualizacao else '')
+        # p.drawString(350, y_position, str(policial.data_atualizacao)
+                    #  if policial.data_atualizacao else '')
 
         y_position -= 20  # Move para a próxima linha
 
