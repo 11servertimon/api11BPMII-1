@@ -884,28 +884,31 @@ def exportar_relatorio_situacao_pdf(request):
 
 @login_required
 def relatorio_posto(request):
-    # Definir as opções de posto e graduação
-    posto_choices = Policial.POSTO_GRADUACAO_CHOICES  # Usando as choices do modelo
-    graduacao_choices = Policial.QUADRO_CHOICES  # Ou outra escolha relevante para graduação
+    posto_choices = Policial.POSTO_GRADUACAO_CHOICES
+    graduacao_choices = Policial.QUADRO_CHOICES
 
-    # Obter parâmetros de filtro
     posto = request.GET.get('posto', '')
     graduacao = request.GET.get('graduacao', '')
 
-    # Filtrar os dados de policiais com base nos parâmetros
     militares = Policial.objects.all()
 
     if posto:
-        militares = militares.filter(posto=posto)
+        militares = militares.filter(posto_grad=posto)
     if graduacao:
-        militares = militares.filter(graduacao=graduacao)
+        militares = militares.filter(quadro=graduacao)
 
-    # Passar os dados para o template
-    return render(request, 'relatorio/por_posto/relatorio_posto.html', {
+    # Verificando se os dados estão chegando corretamente
+    print(f"Total de militares encontrados: {militares.count()}")
+    for militar in militares[:5]:  # Mostrar apenas os primeiros 5 para debug
+        print(f"ID: {militar.id} | Nome Guerra: {militar.nome_guerra} | Posto/Graduação: {militar.posto_grad}")
+
+    return render(request, 'relatorio/por_posto_graduacao/relatorio_posto.html', {
+        
         'militares': militares,
-        'posto_choices': posto_choices,  # Passando as opções de posto para o template
-        'graduacao_choices': graduacao_choices,  # Passando as opções de graduação para o template
+        'posto_choices': posto_choices,
+        'graduacao_choices': graduacao_choices,
     })
+
 
 @login_required
 def exportar_relatorio_posto_csv(request):
@@ -1005,25 +1008,23 @@ def exportar_relatorio_posto_pdf(request):
 
 # 03 RELATÓRIO POR QUADRO *******************************************************
 
-@login_required
 def relatorio_quadro(request):
-    # Definindo as opções de quadro
-    quadro_choices = Policial.QUADRO_CHOICES  # Usando as choices definidas no modelo
-
-    # Obter parâmetros de filtro
+    quadro_choices = Policial.QUADRO_CHOICES
     quadro = request.GET.get('quadro', '')
 
-    # Filtrar os dados de militares com base nos parâmetros
     militares = Policial.objects.all()
 
     if quadro:
         militares = militares.filter(quadro=quadro)
 
-    # Passar os dados para o template
+    # Debug: Verificar quantidade de militares
+    print(f"Total de militares encontrados: {militares.count()}")
+
     return render(request, 'relatorio/quadro/relatorio_quadro.html', {
         'militares': militares,
-        'quadro_choices': quadro_choices,  # Passando as opções de quadro para o template
+        'quadro_choices': quadro_choices,
     })
+
 
 @login_required
 def exportar_relatorio_quadro_csv(request):
@@ -1247,9 +1248,222 @@ def exportar_relatorio_upm_pdf(request):
 
 # 05 ESTATISTICAS GERAIS *******************************************************
 
+from django.db.models import Count, Q, Avg, Min
+from django.http import HttpResponse
+import csv
+from datetime import date
+
 @login_required
 def estatisticas_gerais(request):
-    return render(request, 'relatorio/estatisticas_gerais/estatisticas_gerais.html')
+    # Obter parâmetros de filtro
+    upm_filter = request.GET.get('upm', '')
+    quadro_filter = request.GET.get('quadro', '')
+    
+    # Query base com filtros
+    query = Q()
+    if upm_filter:
+        query &= Q(upm=upm_filter)
+    if quadro_filter:
+        query &= Q(quadro=quadro_filter)
+    
+    militares = Policial.objects.filter(query)
+    
+    # Cálculos estatísticos
+    total_militares = militares.count()
+    total_ativos = militares.filter(ativo=True).count()
+    
+    # Distribuição por sexo - garantir todas as chaves
+    distribuicao_sexo = militares.values('sexo').annotate(total=Count('id'))
+    sexo_dict = {'M': 0, 'F': 0, 'O': 0}  # Inicializar com zeros
+    
+    for item in distribuicao_sexo:
+        if item['sexo'] in sexo_dict:
+            sexo_dict[item['sexo']] = item['total']
+    
+    # Militares disponíveis (DISPONIVEL)
+    disponiveis = militares.filter(situacao='DISPONIVEL').count()
+    percentual_disponiveis = (disponiveis / total_ativos * 100) if total_ativos > 0 else 0
+    
+    # Cálculo de idade
+    hoje = date.today()
+    idades = []
+    for militar in militares.filter(nascimento__isnull=False):
+        idade = hoje.year - militar.nascimento.year - (
+            (hoje.month, hoje.day) < (militar.nascimento.month, militar.nascimento.day)
+        )
+        idades.append(idade)
+    
+    media_idade = sum(idades) / len(idades) if idades else 0
+    idade_minima = min(idades) if idades else 0
+    
+    # Distribuição por posto/graduação
+    distribuicao_posto = militares.values('posto_grad').annotate(total=Count('id')).order_by('-total')
+    posto_labels = [item['posto_grad'] for item in distribuicao_posto if item['posto_grad']]
+    posto_values = [item['total'] for item in distribuicao_posto if item['posto_grad']]
+    
+    # Distribuição por situação
+    distribuicao_situacao = militares.values('situacao').annotate(total=Count('id')).order_by('-total')
+    situacao_labels = [dict(Policial.SITUACAO_CHOICES).get(item['situacao'], item['situacao']) for item in distribuicao_situacao if item['situacao']]
+    situacao_values = [item['total'] for item in distribuicao_situacao if item['situacao']]
+    
+    # Detalhamento por UPM
+    upm_detalhes = []
+    upms = militares.values('upm').annotate(total=Count('id')).exclude(upm__isnull=True).exclude(upm='')
+    
+    for upm_item in upms:
+        upm = upm_item['upm']
+        upm_militares = militares.filter(upm=upm)
+        total_upm = upm_item['total']
+        
+        # Oficiais (postos de TEN2 para cima)
+        oficiais = upm_militares.filter(
+            posto_grad__in=['TEN2', 'TEN1', 'CAP', 'MAJ', 'TC', 'CEL']
+        ).count()
+        
+        # Praças (postos de SD até SUBTEN)
+        pracas = upm_militares.filter(
+            posto_grad__in=['SD', 'CB', '3º SGT', '2º SGT', '1º SGT', 'SUBTEN']
+        ).count()
+        
+        disponiveis_upm = upm_militares.filter(situacao='DISPONIVEL').count()
+        em_servico_upm = upm_militares.filter(situacao='EM_SERVICO').count()
+        
+        percentual_disponibilidade = (disponiveis_upm / total_upm * 100) if total_upm > 0 else 0
+        
+        upm_detalhes.append({
+            'upm': upm,
+            'total': total_upm,
+            'oficiais': oficiais,
+            'pracas': pracas,
+            'disponiveis': disponiveis_upm,
+            'em_servico': em_servico_upm,
+            'percentual_disponibilidade': round(percentual_disponibilidade, 1)
+        })
+    
+    # Preparar dados para o template
+    estatisticas = {
+        'total_militares': total_militares,
+        'total_ativos': total_ativos,
+        'distribuicao_sexo': sexo_dict,  # Agora garantido ter M, F, O
+        'disponiveis': disponiveis,
+        'percentual_disponiveis': round(percentual_disponiveis, 1),
+        'media_idade': round(media_idade, 1),
+        'idade_minima': idade_minima,
+        'distribuicao_posto': {
+            'labels': posto_labels,
+            'values': posto_values
+        },
+        'distribuicao_situacao': {
+            'labels': situacao_labels,
+            'values': situacao_values
+        },
+        'upm_detalhes': upm_detalhes
+    }
+    
+    # Obter choices para os filtros
+    upm_choices = Policial.objects.exclude(upm__isnull=True).exclude(upm='').values_list('upm', flat=True).distinct()
+    
+    context = {
+        'estatisticas': estatisticas,
+        'upm_choices': upm_choices,
+        'quadro_choices': Policial.QUADRO_CHOICES,
+    }
+    
+    return render(request, 'relatorio/estatisticas_gerais/estatisticas_gerais.html', context)
+@login_required
+def exportar_estatisticas_gerais_csv(request):
+    # Obter os mesmos filtros da view principal
+    upm_filter = request.GET.get('upm', '')
+    quadro_filter = request.GET.get('quadro', '')
+    
+    query = Q()
+    if upm_filter:
+        query &= Q(upm=upm_filter)
+    if quadro_filter:
+        query &= Q(quadro=quadro_filter)
+    
+    militares = Policial.objects.filter(query)
+    
+    # Criar resposta CSV
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="estatisticas_gerais.csv"'
+    
+    writer = csv.writer(response)
+    
+    # Escrever cabeçalhos
+    writer.writerow(['RELATÓRIO DE ESTATÍSTICAS GERAIS'])
+    writer.writerow(['Data de exportação', date.today().strftime('%d/%m/%Y')])
+    writer.writerow([])
+    
+    # Estatísticas básicas
+    total_militares = militares.count()
+    total_ativos = militares.filter(ativo=True).count()
+    
+    writer.writerow(['ESTATÍSTICAS BÁSICAS'])
+    writer.writerow(['Total de Militares', total_militares])
+    writer.writerow(['Total de Ativos', total_ativos])
+    writer.writerow(['Total de Inativos', total_militares - total_ativos])
+    writer.writerow([])
+    
+    # Distribuição por sexo
+    
+    distribuicao_sexo = militares.values('sexo').annotate(total=Count('id'))
+    
+    writer.writerow(['DISTRIBUIÇÃO POR SEXO'])
+    for item in distribuicao_sexo:
+        sexo = dict(Policial.SEXO_CHOICES).get(item['sexo'], item['sexo'])
+        writer.writerow([sexo, item['total']])
+    writer.writerow([])
+    
+    # Distribuição por posto
+    writer.writerow(['DISTRIBUIÇÃO POR POSTO/GRADUAÇÃO'])
+    distribuicao_posto = militares.values('posto_grad').annotate(total=Count('id')).order_by('-total')
+    for item in distribuicao_posto:
+        posto = dict(Policial.POSTO_GRADUACAO_CHOICES).get(item['posto_grad'], item['posto_grad'])
+        writer.writerow([posto, item['total']])
+    writer.writerow([])
+    
+    # Distribuição por situação
+    writer.writerow(['DISTRIBUIÇÃO POR SITUAÇÃO'])
+    distribuicao_situacao = militares.values('situacao').annotate(total=Count('id')).order_by('-total')
+    for item in distribuicao_situacao:
+        situacao = dict(Policial.SITUACAO_CHOICES).get(item['situacao'], item['situacao'])
+        writer.writerow([situacao, item['total']])
+    writer.writerow([])
+    
+    # Detalhamento por UPM
+    writer.writerow(['DETALHAMENTO POR UPM'])
+    writer.writerow(['UPM', 'Total', 'Oficiais', 'Praças', 'Disponíveis', 'Em Serviço', '% Disponibilidade'])
+    
+    upms = militares.values('upm').annotate(total=Count('id')).exclude(upm__isnull=True).exclude(upm='')
+    for upm_item in upms:
+        upm = upm_item['upm']
+        upm_militares = militares.filter(upm=upm)
+        
+        oficiais = upm_militares.filter(
+            posto_grad__in=['TEN2', 'TEN1', 'CAP', 'MAJ', 'TC', 'CEL']
+        ).count()
+        
+        pracas = upm_militares.filter(
+            posto_grad__in=['SD', 'CB', '3º SGT', '2º SGT', '1º SGT', 'SUBTEN']
+        ).count()
+        
+        disponiveis_upm = upm_militares.filter(situacao='DISPONIVEL').count()
+        em_servico_upm = upm_militares.filter(situacao='EM_SERVICO').count()
+        
+        percentual = (disponiveis_upm / upm_item['total'] * 100) if upm_item['total'] > 0 else 0
+        
+        writer.writerow([
+            upm,
+            upm_item['total'],
+            oficiais,
+            pracas,
+            disponiveis_upm,
+            em_servico_upm,
+            f'{percentual:.1f}%'
+        ])
+    
+    return response
 
 @login_required
 def exportar_estatisticas_gerais_csv(request):

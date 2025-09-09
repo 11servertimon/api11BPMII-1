@@ -84,23 +84,24 @@ class PolicialForm(forms.ModelForm):
 
     # Definindo as choices para os campos que as possuem
     POSTO_GRADUACAO_CHOICES = [
-        ('', '---------'),
         ('SD', 'SD'),  # Soldado
         ('CB', 'CB'),  # Cabo
-        ('SGT1', '1º SGT'),  # Sargento 1º
-        ('SGT2', '2º SGT'),  # Sargento 2º
-        ('SGT3', '3º SGT'),  # Sargento 3º
-        ('TEN1', '1º TEN'),  # Tenente 1º
+        ('3º SGT', '3º SGT'),  # Sargento 3º
+        ('2º SGT', '2º SGT'),  # Sargento 2º
+        ('1º SGT', '1º SGT'),  # Sargento 1º
+        ('SUBTEN', 'SUBTEN'),  # Subtenente
         ('TEN2', '2º TEN'),  # Tenente 2º
+        ('TEN1', '1º TEN'),  # Tenente 1º
         ('CAP', 'CAP'),  # Capitão
         ('MAJ', 'MAJ'),  # Major
         ('TC', 'TC'),  # Tenente-Coronel
         ('CEL', 'CEL'),  # Coronel
-    ]
+        ]
 
     QUADRO_CHOICES = [
         ('', '---------'),
         ('QOPM', 'QOPM'),  # Quadro de Oficiais da Polícia Militar
+        ('QOAPM', 'QOAPM'),  # Quadro de Oficiais Auxiliares da Polícia Militar
         ('QPMP-0', 'QPMP - 0'),  # Quadro de Praças da Polícia Militar - 0
         ('QPMP-1', 'QPMP - 1'),  # Quadro de Praças da Polícia Militar - 1
         ('QPMP-2', 'QPMP - 2'),  # Quadro de Praças da Polícia Militar - 2

@@ -5,76 +5,137 @@
 
 {% block extra_css %}
 <style>
-    /* Seus estilos aqui */
+    .card-header {
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #e3e6f0;
+    }
+    .status-badge {
+        font-size: 0.85rem;
+        padding: 0.35em 0.65em;
+    }
+    .filter-card {
+        box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+    }
+    .table-card {
+        box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+    }
+    .export-buttons {
+        margin-top: 20px;
+    }
+    @media (max-width: 768px) {
+        .btn-responsive {
+            margin-bottom: 10px;
+            width: 100%;
+        }
+    }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="container mt-4">
-    <h1 class="page-title"><i class="fas fa-map-marker-alt me-2"></i>Relatório por UPM</h1>
-
-    <!-- Filtros -->
-    <div class="filter-form">
-        <form method="GET" action="{% url 'relatorio_upm' %}">
-            <div class="row mb-3">
-                <div class="col-md-4">
-                    <label for="upm_classificado" class="form-label">UPM Classificado</label>
-                    <select class="form-control" id="upm_classificado" name="upm_classificado">
-                        <option value="">Selecione</option>
-                        {% for value, label in upm_classificado_choices %}
-                            <option value="{{ value }}" {% if request.GET.upm_classificado == value %}selected{% endif %}>
-                                {{ label }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-4 d-flex align-items-end">
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="fas fa-filter me-1"></i> Filtrar
-                    </button>
-                </div>
-            </div>
-        </form>
-    </div>
-
-    <!-- Tabela de resultados -->
-    <div class="table-container">
-        <div class="table-responsive">
-            <table class="table table-striped table-hover">
-                <thead>
-                    <tr>
-                        <th scope="col">Nome</th>
-                        <th scope="col">Matrícula</th>
-                        <th scope="col">UPM Classificado</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for militar in militares %}
-                    <tr>
-                        <td>{{ militar.nome }}</td>
-                        <td>{{ militar.matricula }}</td>
-                        <td>{{ militar.upm_classificado|default:"-" }}</td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="3" class="text-center py-4">
-                            <i class="fas fa-exclamation-circle me-2"></i>Nenhum dado encontrado.
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="page-title"><i class="fas fa-map-marker-alt me-2"></i>Relatório por UPM</h1>
+        <div class="d-flex">
+            <a href="{% url 'exportar_relatorio_upm' %}" class="btn btn-success me-2 btn-responsive">
+                <i class="fas fa-file-csv me-1"></i> CSV
+            </a>
+            <a href="{% url 'exportar_relatorio_upm_pdf' %}" class="btn btn-danger btn-responsive">
+                <i class="fas fa-file-pdf me-1"></i> PDF
+            </a>
         </div>
     </div>
 
-    <!-- Botões de exportação -->
-    <div class="d-flex justify-content-end mt-3 action-buttons">
-        <a href="{% url 'exportar_relatorio_upm' %}" class="btn btn-success">
-            <i class="fas fa-file-csv me-1"></i> Exportar para CSV
-        </a>
-        <a href="{% url 'exportar_relatorio_upm_pdf' %}" class="btn btn-danger ms-2">
-            <i class="fas fa-file-pdf me-1"></i> Exportar para PDF
-        </a>
+    <!-- Card de Filtros -->
+    <div class="card filter-card mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-filter me-1"></i>Filtros</h6>
+        </div>
+        <div class="card-body">
+            <form method="GET" action="{% url 'relatorio_upm' %}">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="upm_classificado" class="form-label">UPM Classificado</label>
+                        <select class="form-control" id="upm_classificado" name="upm_classificado">
+                            <option value="">Todas as UPMs</option>
+                            {% for value, label in upm_classificado_choices %}
+                                <option value="{{ value }}" {% if request.GET.upm_classificado == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6 d-flex align-items-end mb-3">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-filter me-1"></i> Aplicar Filtros
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Card de Resultados -->
+    <div class="card table-card">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-table me-1"></i>Resultados</h6>
+            <span class="badge bg-info">{{ militares|length }} registro(s) encontrado(s)</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" width="100%" cellspacing="0">
+                    <thead class="thead-light">
+                        <tr>
+                            <th scope="col">Posto/Grad</th>
+                            <th scope="col">Nome de Guerra</th>
+                            <th scope="col">Quadro</th>
+                            <th scope="col">Situação</th>
+                            <th scope="col">UPM Classificado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for militar in militares %}
+                        <tr>
+                            <td>{{ militar.posto_grad }}</td>
+                            <td>{{ militar.nome_guerra }}</td>
+                            <td>
+                                {% if militar.quadro == "Combatente" %}
+                                    <span class="badge bg-danger status-badge">{{ militar.quadro }}</span>
+                                {% elif militar.quadro == "Administração" %}
+                                    <span class="badge bg-primary status-badge">{{ militar.quadro }}</span>
+                                {% elif militar.quadro == "Logística" %}
+                                    <span class="badge bg-info status-badge">{{ militar.quadro }}</span>
+                                {% else %}
+                                    <span class="badge bg-secondary status-badge">{{ militar.quadro|default:"-" }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if militar.situacao == "DISPONIVEL" %}
+                                    <span class="badge bg-success status-badge">DISPONÍVEL</span>
+                                {% elif militar.situacao == "EM_SERVICO" %}
+                                    <span class="badge bg-primary status-badge">EM SERVIÇO</span>
+                                {% elif militar.situacao == "AFASTADO_LICENCA_MEDICA" %}
+                                    <span class="badge bg-warning status-badge">AFASTADO POR LICENÇA MÉDICA</span>
+                                {% elif militar.situacao == "EM_FERIAS" %}
+                                    <span class="badge bg-info status-badge">EM FÉRIAS</span>
+                                {% elif militar.situacao == "APOSENTADO" %}
+                                    <span class="badge bg-secondary status-badge">APOSENTADO</span>
+                                {% else %}
+                                    <span class="badge bg-dark status-badge">{{ militar.situacao }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ militar.upm_classificado|default:"-" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4">
+                                <i class="fas fa-exclamation-circle me-2"></i>Nenhum militar encontrado com os filtros aplicados.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}

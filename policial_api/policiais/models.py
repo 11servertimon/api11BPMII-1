@@ -11,11 +11,12 @@ class Policial(models.Model):
     POSTO_GRADUACAO_CHOICES = [
         ('SD', 'SD'),  # Soldado
         ('CB', 'CB'),  # Cabo
-        ('SGT1', '1º SGT'),  # Sargento 1º
-        ('SGT2', '2º SGT'),  # Sargento 2º
-        ('SGT3', '3º SGT'),  # Sargento 3º
-        ('TEN1', '1º TEN'),  # Tenente 1º
+        ('3º SGT', '3º SGT'),  # Sargento 3º
+        ('2º SGT', '2º SGT'),  # Sargento 2º
+        ('1º SGT', '1º SGT'),  # Sargento 1º
+        ('SUBTEN', 'SUBTEN'),  # Subtenente
         ('TEN2', '2º TEN'),  # Tenente 2º
+        ('TEN1', '1º TEN'),  # Tenente 1º
         ('CAP', 'CAP'),  # Capitão
         ('MAJ', 'MAJ'),  # Major
         ('TC', 'TC'),  # Tenente-Coronel
@@ -24,6 +25,7 @@ class Policial(models.Model):
 
     QUADRO_CHOICES = [
         ('QOPM', 'QOPM'),  # Quadro de Oficiais da Polícia Militar
+        ('QOAPM', 'QOAPM'),  # Quadro de Oficiais Auxiliares da Polícia Milita
         ('QPMP-0', 'QPMP - 0'),  # Quadro de Praças da Polícia Militar - 0
         ('QPMP-1', 'QPMP - 1'),  # Quadro de Praças da Polícia Militar - 1
         ('QPMP-2', 'QPMP - 2'),  # Quadro de Praças da Polícia Militar - 2
@@ -328,8 +330,58 @@ class Policial(models.Model):
 # Signal para atualizar o campo de junção antes de salvar a instância
 @receiver(pre_save, sender=Policial)
 def atualizar_campo_juncao(sender, instance, **kwargs):
-    if instance.posto_grad and instance.quadro and instance.numero_barra and instance.barra and instance.nome_guerra:
-        instance.campo_juncao = f"{instance.posto_grad} {instance.quadro} {instance.numero_barra}/{instance.barra} {instance.nome_guerra}"
+    partes = []
+    
+    if instance.posto_grad:
+        # Mapeia os valores para a abreviação desejada
+        posto_map = {
+            '3º SGT': '3º SGT',
+            '2º SGT': '2º SGT', 
+            '1º SGT': '1º SGT',
+            'SUBTEN': 'SUBTEN',
+            'TEN2': '2º TEN',
+            'TEN1': '1º TEN',
+            'CAP': 'CAP',
+            'MAJ': 'MAJ', 
+            'TC': 'TC',
+            'CEL': 'CEL',
+            'SD': 'SD',
+            'CB': 'CB'
+        }
+        # Usa o mapeamento ou o valor original se não estiver no mapa
+        posto_abreviado = posto_map.get(instance.posto_grad, instance.posto_grad)
+        partes.append(posto_abreviado)
+    
+    # Tratamento especial para o quadro
+    if instance.quadro:
+        if instance.quadro in ['QOPM', 'QOAPM']:
+            # Mantém QOPM ou QOAPM completos
+            partes.append(instance.quadro)
+        else:
+            # Para outros quadros, pega apenas "PM" se existir no nome
+            if 'PM' in instance.quadro:
+                partes.append('PM')
+            else:
+                partes.append(instance.quadro)
+    
+    if instance.numero_barra and instance.barra:
+        # Pega apenas os 2 últimos dígitos da barra
+        barra_curta = instance.barra[-2:] if len(instance.barra) >= 2 else instance.barra
+        partes.append(f"{instance.numero_barra}/{barra_curta}")
+    elif instance.numero_barra:
+        partes.append(instance.numero_barra)
+    elif instance.barra:
+        # Pega apenas os 2 últimos dígitos da barra mesmo quando não tem numero_barra
+        barra_curta = instance.barra[-2:] if len(instance.barra) >= 2 else instance.barra
+        partes.append(barra_curta)
+    
+    if instance.nome_guerra:
+        partes.append(instance.nome_guerra)
+    
+    if partes:
+        instance.campo_juncao = " ".join(partes)
+    else:
+        instance.campo_juncao = None
 
 class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)

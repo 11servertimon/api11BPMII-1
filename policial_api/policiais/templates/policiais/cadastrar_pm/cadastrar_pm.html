@@ -89,18 +89,30 @@
 
         <!-- Linha 5: Situação e Status -->
         <div class="row">
-            <div class="col-md-4 mb-3">
+            <div class="col-md-3 mb-3">
                 <label for="{{ form.situacao.id_for_label }}" class="form-label">Situação</label>
                 {{ form.situacao|add_class:"form-control" }}
             </div>
-            <div class="col-md-4 mb-3">
+            <div class="col-md-3 mb-3">
+                <label for="{{ form.data_de_inicio.id_for_label }}" class="form-label">Data de Início</label>
+                {{ form.data_de_inicio|add_class:"form-control" }}
+            </div>
+            <div class="col-md-3 mb-3">
+                <label for="{{ form.data_de_retorno.id_for_label }}" class="form-label">Data de Retorno</label>
+                {{ form.data_de_retorno|add_class:"form-control" }}
+            </div>
+            <div class="col-md-3 mb-3">
                 <label for="{{ form.atividade.id_for_label }}" class="form-label">Atividade</label>
                 {{ form.atividade|add_class:"form-control" }}
             </div>
+        </div>
+
+        <div class="row">
             <div class="col-md-4 mb-3">
                 <label for="{{ form.comportamento.id_for_label }}" class="form-label">Comportamento</label>
                 {{ form.comportamento|add_class:"form-control" }}
             </div>
+            <!-- Adicione outros campos aqui se necessário -->
         </div>
 
         <!-- Linha 6: Localização -->

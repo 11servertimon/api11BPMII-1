@@ -416,35 +416,3 @@
     </div>
 </div>
 {% endblock %}
-
-{% block extra_js %}
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Ativar a aba correta baseada na URL ou parâmetros
-    const urlParams = new URLSearchParams(window.location.search);
-    const tab = urlParams.get('tab');
-    
-    if (tab) {
-        const tabElement = document.querySelector(`[data-bs-target="#${tab}"]`);
-        if (tabElement) {
-            new bootstrap.Tab(tabElement).show();
-        }
-    }
-    
-    // Adicionar parâmetro de tab aos formulários de filtro
-    document.querySelectorAll('.filter-form form').forEach(form => {
-        form.addEventListener('submit', function(e) {
-            const activeTab = document.querySelector('.nav-link.active');
-            const tabId = activeTab.getAttribute('data-bs-target').replace('#', '');
-            
-            // Adicionar input hidden para a tab ativa
-            const hiddenInput = document.createElement('input');
-            hiddenInput.type = 'hidden';
-            hiddenInput.name = 'tab';
-            hiddenInput.value = tabId;
-            this.appendChild(hiddenInput);
-        });
-    });
-});
-</script>
-{% endblock %}
