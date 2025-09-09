@@ -1,5 +1,6 @@
 from django.urls import path
 from . import views
+from . import api_views
 from .views import (
     PolicialListCreateView, 
     PolicialDetailView,
@@ -62,6 +63,7 @@ urlpatterns = [
     path('relatorios/estatisticas/', views.estatisticas_gerais, name='estatisticas_gerais'),
     path('relatorios/situacao/exportar/csv/', views.exportar_relatorio_situacao_csv, name='exportar_relatorio_situacao'),
     path('relatorios/situacao/exportar/pdf/', views.exportar_relatorio_situacao_pdf, name='exportar_pdf_relatorio_situacao'),
+<<<<<<< HEAD
     path('relatorios/posto/exportar/csv/', views.exportar_relatorio_posto_csv, name='exportar_relatorio_posto_csv'),
     path('relatorios/posto/exportar/pdf/', views.exportar_relatorio_posto_pdf, name='exportar_relatorio_posto_pdf'),
     path('relatorios/quadro/exportar/csv/', views.exportar_relatorio_quadro_csv, name='exportar_relatorio_quadro'),
@@ -70,6 +72,10 @@ urlpatterns = [
     path('relatorios/upm/exportar/pdf/', views.exportar_relatorio_upm_pdf, name='exportar_relatorio_upm_pdf'),
     path('relatorios/estatisticas/exportar/csv/', views.exportar_estatisticas_gerais_csv, name='exportar_estatisticas_gerais'),
     path('relatorios/estatisticas/exportar/pdf/', views.exportar_estatisticas_gerais_pdf, name='exportar_estatisticas_gerais_pdf'),
+=======
+    path('relatorios/posto/exportar/csv/', views.exportar_relatorio_postos_csv, name='exportar_relatorio_postos'),
+    path('relatorios/posto/exportar/pdf/', views.exportar_relatorio_postos_pdf, name='exportar_pdf_relatorio_postos'),
+>>>>>>> main
 
     # Consultas
     path('consultas/avancada/', views.consulta_avancada, name='consulta_avancada'),
