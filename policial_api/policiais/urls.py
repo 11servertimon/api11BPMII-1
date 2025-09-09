@@ -1,36 +1,17 @@
 from django.urls import path
+
 from . import views
-from .views import (
-    PolicialListCreateView, 
-    PolicialDetailView,
-    ChangePasswordView,
-    CheckPasswordChangeView, 
-    dashboard_view, 
-    cadastrar_pm,
-    listar_policiais,
-    importar_militares,
-    exportar_militares,
-    relatorio_situacao,
-    relatorio_posto,
-    relatorio_quadro,
-    relatorio_upm,
-    estatisticas_gerais,
-    consulta_avancada,
-    consulta_nome,
-    consulta_matricula,
-    consulta_cpf,
-    gerenciar_usuarios,
-    perfis_acesso,
-    opcoes_sistema,
-    backup_dados,
-    visualizar_logs,
-    ajuda_documentacao,
-    perfil_usuario,
-    alterar_senha,
-    preferencias_usuario,
-    custom_logout,
-    cadastrar_ou_editar_pm
-)
+from .views import (ChangePasswordView, CheckPasswordChangeView,
+                    PolicialDetailView, PolicialListCreateView,
+                    ajuda_documentacao, alterar_senha, backup_dados,
+                    cadastrar_ou_editar_pm, cadastrar_pm, consulta_avancada,
+                    consulta_cpf, consulta_matricula, consulta_nome,
+                    custom_logout, dashboard_view, estatisticas_gerais,
+                    exportar_militares, gerenciar_usuarios, importar_militares,
+                    listar_policiais, opcoes_sistema, perfil_usuario,
+                    perfis_acesso, preferencias_usuario, relatorio_posto,
+                    relatorio_quadro, relatorio_situacao, relatorio_upm,
+                    visualizar_logs)
 
 urlpatterns = [
     # Redirecionamento para a página de login

@@ -1,7 +1,9 @@
 import json
-from django.core.management.base import BaseCommand
 from datetime import datetime
+
+from django.core.management.base import BaseCommand
 from policiais.models import Policial
+
 
 class Command(BaseCommand):
     help = 'Importa dados de um arquivo JSON para o modelo Policial'

@@ -1,5 +1,7 @@
 from django.contrib import admin
+
 from .models import Policial
+
 
 class PolicialAdmin(admin.ModelAdmin):
     # Definindo os campos a serem exibidos na listagem do painel

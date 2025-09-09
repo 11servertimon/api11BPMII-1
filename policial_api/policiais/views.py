@@ -2,40 +2,45 @@
 ############# IMPORTS #############
 ###################################
 
-from rest_framework import generics
-from rest_framework.permissions import IsAdminUser, IsAuthenticated
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import status
-from rest_framework.authentication import TokenAuthentication
-from django.contrib.auth import update_session_auth_hash, authenticate, login, logout
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
-from django.core.paginator import Paginator
-from django.db.models import Count, Q, Case, When, Value, IntegerField
-from .models import Policial, UserProfile
-from .serializers import PolicialSerializer, ChangePasswordSerializer
-from .forms import PolicialForm
-from datetime import date
-from drf_yasg.utils import swagger_auto_schema
-from drf_yasg import openapi
-from django.urls import reverse
-from django.http import HttpResponseRedirect
-import pandas as pd
+from django.http import HttpResponse
+from django.db.models import Avg, Count, Min, Q
 import csv
 import json
+from datetime import date
 from io import TextIOWrapper
+
+import pandas as pd
+from django.contrib.auth import (authenticate, login, logout,
+                                 update_session_auth_hash)
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db.models import Case, Count, IntegerField, Q, Value, When
+# importe o openpyxl se necessário com from openpyxl import load_workbook
+from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
 # Adicione estas importações no início do arquivo
 from openpyxl import Workbook, load_workbook
-from openpyxl.styles import Font, PatternFill, Alignment
-# importe o openpyxl se necessário com from openpyxl import load_workbook
-from django.http import HttpResponse, JsonResponse
-from django.shortcuts import render, redirect, get_object_or_404
+from openpyxl.styles import Alignment, Font, PatternFill
+from policiais.models import Policial  # Ajuste conforme seu modelo
+from reportlab.lib.pagesizes import letter  # Adicione esta importação
+from reportlab.pdfgen import canvas
+from rest_framework import generics, status
+from rest_framework.authentication import TokenAuthentication
+from rest_framework.permissions import IsAdminUser, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
+from .forms import PolicialForm
+from .models import Policial, UserProfile
+from .serializers import ChangePasswordSerializer, PolicialSerializer
 
 ########################################
 ############# VIEWS DE API #############
 ########################################
+
 
 class PolicialListCreateView(generics.ListCreateAPIView):
     queryset = Policial.objects.all()
@@ -44,58 +49,68 @@ class PolicialListCreateView(generics.ListCreateAPIView):
 
     @swagger_auto_schema(
         operation_description="Lista todos os policiais ou cria um novo policial",
-        responses={201: PolicialSerializer, 400: "Bad Request"}
-    )
+        responses={
+            201: PolicialSerializer,
+            400: "Bad Request"})
     def post(self, request, *args, **kwargs):
         return super().post(request, *args, **kwargs)
+
 
 class PolicialDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Policial.objects.all()
     serializer_class = PolicialSerializer
-    authentication_classes = [TokenAuthentication]  # Confirma que o token é utilizado
-    permission_classes = [IsAuthenticated]  # Pode ser alterado para permitir qualquer usuário autenticado
+    # Confirma que o token é utilizado
+    authentication_classes = [TokenAuthentication]
+    # Pode ser alterado para permitir qualquer usuário autenticado
+    permission_classes = [IsAuthenticated]
 
     def delete(self, request, *args, **kwargs):
         user = request.user
-        print(f"Usuário autenticado: {user.username}, Admin: {user.is_staff}")  # Verifica se é admin
+        print(
+            f"Usuário autenticado: {
+                user.username}, Admin: {
+                user.is_staff}")  # Verifica se é admin
         return super().delete(request, *args, **kwargs)
-    
+
+
 class ChangePasswordView(APIView):
     permission_classes = [IsAuthenticated]
-    
+
     def post(self, request):
         serializer = ChangePasswordSerializer(data=request.data)
         if serializer.is_valid():
             user = request.user
             if not user.check_password(serializer.data['old_password']):
-                return Response({"old_password": ["Senha atual incorreta."]}, 
-                              status=status.HTTP_400_BAD_REQUEST)
-            
+                return Response({"old_password": ["Senha atual incorreta."]},
+                                status=status.HTTP_400_BAD_REQUEST)
+
             user.set_password(serializer.data['new_password'])
             user.save()
-            
+
             # Atualiza o perfil para indicar que a senha foi alterada
             profile = UserProfile.objects.get(user=user)
             profile.must_change_password = False
             profile.save()
-            
+
             # Mantém o usuário logado após a troca de senha
             update_session_auth_hash(request, user)
-            
-            return Response({"message": "Senha alterada com sucesso."}, 
-                          status=status.HTTP_200_OK)
+
+            return Response({"message": "Senha alterada com sucesso."},
+                            status=status.HTTP_200_OK)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
 
 class CheckPasswordChangeView(APIView):
     permission_classes = [IsAuthenticated]
-    
+
     def get(self, request):
         try:
             profile = UserProfile.objects.get(user=request.user)
-            return Response({"must_change_password": profile.must_change_password})
+            return Response(
+                {"must_change_password": profile.must_change_password})
         except UserProfile.DoesNotExist:
             return Response({"must_change_password": False})
-    
+
 
 #################################################
 ############# VIEWS DE AUTENTICAÇÃO #############
@@ -106,31 +121,36 @@ def login_view(request):
         username = request.POST['username']
         password = request.POST['password']
         user = authenticate(request, username=username, password=password)
-        
+
         if user is not None:
             login(request, user)  # Faz o login do usuário
             try:
                 profile = UserProfile.objects.get(user=user)
                 if profile.must_change_password:
-                    return redirect('/dashboard')  # Redireciona para a página de troca de senha
+                    # Redireciona para a página de troca de senha
+                    return redirect('/dashboard')
                 else:
-                    return redirect('dashboard')  # Redireciona para o dashboard
+                    # Redireciona para o dashboard
+                    return redirect('dashboard')
             except UserProfile.DoesNotExist:
-                return redirect('dashboard')  # Caso não exista o perfil, vai para o dashboard
+                # Caso não exista o perfil, vai para o dashboard
+                return redirect('dashboard')
         else:
-            return render(request, 'login/index.html', {'error_message': 'Usuário ou senha inválidos'})
+            return render(request, 'login/index.html',
+                          {'error_message': 'Usuário ou senha inválidos'})
     else:
         return render(request, 'login/index.html')
-    
+
+
 def dashboard_view(request):
-    return render(request, 'policiais/dashboard.html')  # Atualizado para o caminho correto
+    # Atualizado para o caminho correto
+    return render(request, 'policiais/dashboard.html')
 
 
 def custom_logout(request):
     logout(request)
     return redirect('login')
 
-        
 
 ##############################################
 ############# VIEWS DE DASHBOARD #############
@@ -143,63 +163,63 @@ def dashboard(request):
     total_militares = Policial.objects.count()
     militares_ativos = Policial.objects.filter(ativo=True).count()
     militares_inativos = total_militares - militares_ativos
-    
+
     # Distribuição por posto/graduação - tratamento para valores nulos
     distribuicao_posto = Policial.objects.values('posto_grad').annotate(
         total=Count('id')
     ).order_by('posto_grad')
-    
+
     # Converter para lista e tratar valores None
     distribuicao_posto_list = []
     for item in distribuicao_posto:
         item['posto_grad'] = item['posto_grad'] or 'Não informado'
         distribuicao_posto_list.append(item)
-    
+
     # Distribuição por situação - tratamento similar
     distribuicao_situacao = Policial.objects.values('situacao').annotate(
         total=Count('id')
     ).order_by('situacao')
-    
+
     distribuicao_situacao_list = []
     for item in distribuicao_situacao:
         item['situacao'] = item['situacao'] or 'Não informado'
         distribuicao_situacao_list.append(item)
-    
+
     # Distribuição por quadro
     distribuicao_quadro = Policial.objects.values('quadro').annotate(
         total=Count('id')
     ).order_by('quadro')
-    
+
     distribuicao_quadro_list = []
     for item in distribuicao_quadro:
         item['quadro'] = item['quadro'] or 'Não informado'
         distribuicao_quadro_list.append(item)
-    
+
     # Distribuição por UPM
     distribuicao_upm = Policial.objects.values('upm').annotate(
         total=Count('id')
     ).exclude(upm__isnull=True).exclude(upm='').order_by('-total')[:10]
-    
+
     # Militares que precisam atualizar documentação
-    
+
     hoje = date.today()
     documentos_vencidos = Policial.objects.filter(
         Q(cnh_validade__lt=hoje) | Q(cnh_validade__isnull=True)
     ).count()
-    
+
     # Últimos militares cadastrados
     ultimos_cadastrados = Policial.objects.all().order_by('-inclusao')[:5]
-    
+
     # Contagem por tipo sanguíneo
     distribuicao_sangue = Policial.objects.values('sangue').annotate(
         total=Count('id')
     ).order_by('sangue')
-    
+
     distribuicao_sangue_list = []
     for item in distribuicao_sangue:
         item['sangue'] = item['sangue'] or 'Não informado'
         distribuicao_sangue_list.append(item)
-    
+
     context = {
         'total_militares': total_militares,
         'militares_ativos': militares_ativos,
@@ -212,13 +232,13 @@ def dashboard(request):
         'ultimos_cadastrados': ultimos_cadastrados,
         'distribuicao_sangue': distribuicao_sangue_list,
     }
-    
+
     # DEBUG: Verifique os dados no console
     print("DEBUG - Dados da dashboard:")
     print(f"Total militares: {total_militares}")
     print(f"Distribuição posto: {distribuicao_posto_list}")
     print(f"Distribuição situação: {distribuicao_situacao_list}")
-    
+
     return render(request, 'policiais/dashboard.html', context)
 
 
@@ -239,7 +259,10 @@ def cadastrar_pm(request):
     else:
         form = PolicialForm()
 
-    return render(request, 'policiais/cadastrar_pm/cadastrar_pm.html', {'form': form})
+    return render(request,
+                  'policiais/cadastrar_pm/cadastrar_pm.html',
+                  {'form': form})
+
 
 @login_required
 def cadastrar_ou_editar_pm(request, id=None):
@@ -254,11 +277,14 @@ def cadastrar_ou_editar_pm(request, id=None):
         form = PolicialForm(request.POST, instance=policial)
         if form.is_valid():
             form.save()
-            return HttpResponseRedirect(reverse('listar_policiais'))  # Redireciona para a lista de policiais
+            # Redireciona para a lista de policiais
+            return HttpResponseRedirect(reverse('listar_policiais'))
     else:
         form = PolicialForm(instance=policial)
 
-    return render(request, 'policiais/cadastrar_pm/cadastrar_pm.html', {'form': form})
+    return render(request,
+                  'policiais/cadastrar_pm/cadastrar_pm.html',
+                  {'form': form})
 
 
 #############################################
@@ -268,76 +294,83 @@ def cadastrar_ou_editar_pm(request, id=None):
 @login_required
 def listar_policiais(request):
     print("Acessando a view de listagem de policiais")  # Debug
-    
+
     # Definir a ordem hierárquica dos postos/graduações
     hierarquia = {
-        'CEL': 1, 
+        'CEL': 1,
         'TC': 2,
         'MAJ': 3,
         'CAP': 4,
         '2º TEN': 5,
         '1º TEN': 6,
         'SUB TEN': 7,
-        '1º SGT': 8, 
-        '2º SGT': 9, 
-        '3º SGT': 10,  
-        'CB': 11,    
-        'SD': 12,      
+        '1º SGT': 8,
+        '2º SGT': 9,
+        '3º SGT': 10,
+        'CB': 11,
+        'SD': 12,
     }
-    
+
     # Criar as condições para ordenação hierárquica
     when_conditions = [
         When(posto_grad=posto, then=Value(prioridade))
         for posto, prioridade in hierarquia.items()
     ]
-    
-    # Obter todos os policiais ordenados por hierarquia e depois por nome_guerra
+
+    # Obter todos os policiais ordenados por hierarquia e depois por
+    # nome_guerra
     policiais_list = Policial.objects.annotate(
         hierarquia_ordem=Case(
             *when_conditions,
-            default=Value(99),  # Valor alto para postos não listados (ficam no final)
+            default=Value(99),
+            # Valor alto para postos não listados (ficam no final)
             output_field=IntegerField()
         )
     ).order_by('hierarquia_ordem', 'nome_guerra')
-    
+
     print(f"Número total de policiais: {policiais_list.count()}")  # Debug
-    
+
     # Configurar paginação
     paginator = Paginator(policiais_list, 10)
     page_number = request.GET.get('page')
     policiais = paginator.get_page(page_number)
-    
+
     context = {
         'policiais': policiais,
     }
-    return render(request, 'policiais/listar_policiais/listar_policiais.html', context)
+    return render(
+        request,
+        'policiais/listar_policiais/listar_policiais.html',
+        context)
 
 ############################################################
 ############# VIEWS DE IMPORTAÇÃO E EXPORTAÇÃO #############
 ############################################################
 
+
 @login_required
 def importar_militares(request):
-    print("Acessando a view de importação de dados") # Debug
+    print("Acessando a view de importação de dados")  # Debug
     if request.method == 'POST' and request.FILES['file']:
         file = request.FILES['file']
         file_type = request.POST.get('file_type')
         message = None
-        
-        # Processamento de arquivos CSV 1 
+
+        # Processamento de arquivos CSV 1
         if file_type == 'csv':
-            print("Processando arquivo CSV") # Debug
+            print("Processando arquivo CSV")  # Debug
             try:
                 # Usando o módulo csv para ler o arquivo CSV
-                decoded_file = file.read().decode('ISO-8859-1') # Mudança aqui
+                decoded_file = file.read().decode('ISO-8859-1')  # Mudança aqui
                 csv_reader = csv.DictReader(decoded_file.splitlines())
-                
+
                 # Exibindo as chaves do CSV para depuração
-                headers = csv_reader.fieldnames # Exibe as colunas do arquivo CSV
+                headers = csv_reader.fieldnames  # Exibe as colunas do arquivo CSV
                 print("Cabeçalhos encontrados:", headers)
-                
+
                 for row in csv_reader:
-                    print(row) # Verifique o conteúdo do CSV antes de criar os objetos
+                    # Verifique o conteúdo do CSV antes de criar os objetos
+                    print(row)
 
                     # Verifique se 'Nome de Guerra' está presente nas colunas
                     if 'Nome de Guerra' in row:
@@ -408,12 +441,14 @@ def importar_militares(request):
                                 habilidades=row['Habilidades'],
                                 idioma=row['Idioma'],
                                 pasep=row['PASEP'],
-                                ativo=row['Ativo'].strip() == 'Ativo' if row['Ativo'] else None
-                            )
-                            policial.save() # Salva o objeto Policial no banco de dados
+                                ativo=row['Ativo'].strip() == 'Ativo' if row['Ativo'] else None)
+                            policial.save()  # Salva o objeto Policial no banco de dados
                         except Exception as e:
-                            # Captura qualquer erro ao tentar criar e salvar o objeto policial
-                            print(f"Erro ao criar o policial para a linha {row['Nome de Guerra']}: {e}")
+                            # Captura qualquer erro ao tentar criar e salvar o
+                            # objeto policial
+                            print(
+                                f"Erro ao criar o policial para a linha {
+                                    row['Nome de Guerra']}: {e}")
                     else:
                         print("'Nome de Guerra' não encontrado na linha:", row)
 
@@ -426,21 +461,35 @@ def importar_militares(request):
             try:
                 # Usando pandas para ler o arquivo Excel
                 df = pd.read_excel(file)
-                # Garantir que as colunas de data estejam no formato correto e tratar valores inválidos
-                df['Data de Inclusão'] = pd.to_datetime(df['Data de Inclusão'], errors='coerce')
-                df['Data de Nascimento'] = pd.to_datetime(df['Data de Nascimento'], errors='coerce')
-                df['Data Promoção Cabo'] = pd.to_datetime(df['Data Promoção Cabo'], errors='coerce')
-                df['Data Promoção 3º Sargento'] = pd.to_datetime(df['Data Promoção 3º Sargento'], errors='coerce')
+                # Garantir que as colunas de data estejam no formato correto e
+                # tratar valores inválidos
+                df['Data de Inclusão'] = pd.to_datetime(
+                    df['Data de Inclusão'], errors='coerce')
+                df['Data de Nascimento'] = pd.to_datetime(
+                    df['Data de Nascimento'], errors='coerce')
+                df['Data Promoção Cabo'] = pd.to_datetime(
+                    df['Data Promoção Cabo'], errors='coerce')
+                df['Data Promoção 3º Sargento'] = pd.to_datetime(
+                    df['Data Promoção 3º Sargento'], errors='coerce')
                 # Repita para outras colunas de data
-                df['Data Promoção 2º Sargento'] = pd.to_datetime(df['Data Promoção 2º Sargento'], errors='coerce')
-                df['Data Promoção 1º Sargento'] = pd.to_datetime(df['Data Promoção 1º Sargento'], errors='coerce')
-                df['Data Promoção Subtenente'] = pd.to_datetime(df['Data Promoção Subtenente'], errors='coerce')
-                df['Data Promoção 2º Tenente'] = pd.to_datetime(df['Data Promoção 2º Tenente'], errors='coerce')
-                df['Data Promoção 1º Tenente'] = pd.to_datetime(df['Data Promoção 1º Tenente'], errors='coerce')
-                df['Data Promoção Capitão'] = pd.to_datetime(df['Data Promoção Capitão'], errors='coerce')
-                df['Data Promoção Major'] = pd.to_datetime(df['Data Promoção Major'], errors='coerce')
-                df['Data Promoção Tenente-Coronel'] = pd.to_datetime(df['Data Promoção Tenente-Coronel'], errors='coerce')
-                df['Data Promoção Coronel'] = pd.to_datetime(df['Data Promoção Coronel'], errors='coerce')
+                df['Data Promoção 2º Sargento'] = pd.to_datetime(
+                    df['Data Promoção 2º Sargento'], errors='coerce')
+                df['Data Promoção 1º Sargento'] = pd.to_datetime(
+                    df['Data Promoção 1º Sargento'], errors='coerce')
+                df['Data Promoção Subtenente'] = pd.to_datetime(
+                    df['Data Promoção Subtenente'], errors='coerce')
+                df['Data Promoção 2º Tenente'] = pd.to_datetime(
+                    df['Data Promoção 2º Tenente'], errors='coerce')
+                df['Data Promoção 1º Tenente'] = pd.to_datetime(
+                    df['Data Promoção 1º Tenente'], errors='coerce')
+                df['Data Promoção Capitão'] = pd.to_datetime(
+                    df['Data Promoção Capitão'], errors='coerce')
+                df['Data Promoção Major'] = pd.to_datetime(
+                    df['Data Promoção Major'], errors='coerce')
+                df['Data Promoção Tenente-Coronel'] = pd.to_datetime(
+                    df['Data Promoção Tenente-Coronel'], errors='coerce')
+                df['Data Promoção Coronel'] = pd.to_datetime(
+                    df['Data Promoção Coronel'], errors='coerce')
 
                 # Substituindo valores NaT por uma data padrão (1900-01-01)
                 df.fillna(pd.Timestamp('1900-01-01'), inplace=True)
@@ -512,10 +561,11 @@ def importar_militares(request):
                             habilidades=row['Habilidades'],
                             idioma=row['Idioma'],
                             pasep=row['PASEP'],
-                            ativo=row['Ativo'].strip() == 'Ativo' if row['Ativo'] else None
-                        )
+                            ativo=row['Ativo'].strip() == 'Ativo' if row['Ativo'] else None)
                     except Exception as e:
-                        print(f"Erro ao criar o policial para a linha {row['Nome de Guerra']}: {e}")
+                        print(
+                            f"Erro ao criar o policial para a linha {
+                                row['Nome de Guerra']}: {e}")
                 message = "Dados importados com sucesso!"
             except Exception as e:
                 message = f"Erro ao importar o arquivo Excel: {e}"
@@ -592,10 +642,13 @@ def importar_militares(request):
                             habilidades=item['Habilidades'],
                             idioma=item['Idioma'],
                             pasep=item['PASEP'],
-                            ativo=item['Ativo'], # Acessando a coluna 'Ativo' corretamente
+                            ativo=item['Ativo'],
+                            # Acessando a coluna 'Ativo' corretamente
                         )
                     except Exception as e:
-                        print(f"Erro ao criar o policial para o item {item['Nome de Guerra']}: {e}")
+                        print(
+                            f"Erro ao criar o policial para o item {
+                                item['Nome de Guerra']}: {e}")
                 message = "Dados importados com sucesso!"
             except Exception as e:
                 message = f"Erro ao importar o arquivo JSON: {e}"
@@ -603,9 +656,11 @@ def importar_militares(request):
         else:
             message = "Formato de arquivo inválido."
 
-        return render(request, 'policiais/importar_dados/importar_dados.html', {'message': message})
+        return render(request,
+                      'policiais/importar_dados/importar_dados.html',
+                      {'message': message})
 
-    print("Acessando a view de importação de dados") # Debug
+    print("Acessando a view de importação de dados")  # Debug
     return render(request, 'policiais/importar_dados/importar_dados.html')
 
 
@@ -613,55 +668,128 @@ def importar_militares(request):
 def exportar_militares(request):
     try:
         # 1. Definir a ordem personalizada dos postos
-        ordem_postos = ['CEL', 'TC', 'MAJ', 'CAP', '2º TEN', '1º TEN', '1º SGT', '2º SGT', '3º SGT', 'CB', 'SD']
-        
-        # 2. Criar uma função para mapear os postos para números, de acordo com a ordem desejada
+        ordem_postos = [
+            'CEL',
+            'TC',
+            'MAJ',
+            'CAP',
+            '2º TEN',
+            '1º TEN',
+            '1º SGT',
+            '2º SGT',
+            '3º SGT',
+            'CB',
+            'SD']
+
+        # 2. Criar uma função para mapear os postos para números, de acordo com
+        # a ordem desejada
         def ordenar_posto(posto):
             try:
                 return ordem_postos.index(posto)
             except ValueError:
-                return len(ordem_postos)  # Para postos que não estão na lista, colocar no final
-        
-        # 3. Buscar os dados do banco e ordenar com base na função personalizada
+                # Para postos que não estão na lista, colocar no final
+                return len(ordem_postos)
+
+        # 3. Buscar os dados do banco e ordenar com base na função
+        # personalizada
         policiais = Policial.objects.all()
-        policiais = sorted(policiais, key=lambda x: ordenar_posto(x.posto_grad))
-        
+        policiais = sorted(
+            policiais,
+            key=lambda x: ordenar_posto(
+                x.posto_grad))
+
         # 4. Criar o workbook do Excel
         wb = Workbook()
         ws = wb.active
         ws.title = "Policiais Militares"
-        
+
         # 5. Adicionar cabeçalhos
         headers = [
-            'Posto/Graduação', 'Quadro', 'Número/Barra', 'Nome de Guerra', 'Nome Completo', 'Campo de Junção', 
-            'UPM Classificado', 'UPM Servindo', 'Situação', 'Atividade', 'Destino', 'Local', 'Comportamento', 
-            'Camiseta', 'Gandola', 'Calça', 'Pé', 'Cobertura', 'Data de Inclusão', 
-            'Data Promoção Cabo', 'Data Promoção 3º Sargento', 'Data Promoção 2º Sargento', 'Data Promoção 1º Sargento',
-            'Data Promoção Subtenente', 'Data Promoção 2º Tenente', 'Data Promoção 1º Tenente', 'Data Promoção Capitão',
-            'Data Promoção Major', 'Data Promoção Tenente-Coronel', 'Data Promoção Coronel', 
-            'Matrícula', 'ID CI PMMA', 'CPF', 'Data de Nascimento', 'E-mail', 'CNH Registro', 'CNH Validade',
-            'Categoria', 'Título Eleitor Inscrição', 'Título Eleitor Zona', 'Título Eleitor Seção', 'Banco',
-            'Agência', 'Conta Corrente', 'Telefone Celular', 'Telefone Residência', 'Endereço', 'Bairro', 
-            'Município Endereço', 'CEP', 'Altura', 'Peso', 'Cútis', 'Tipo Sanguíneo', 'Sexo', 'Nome do Pai', 
-            'Nome da Mãe', 'Naturalidade', 'Estado Civil', 'Grau de Instrução', 'Curso', 'Habilidades', 'Idioma', 
-            'PASEP', 'Ativo'
-        ]
-        
+            'Posto/Graduação',
+            'Quadro',
+            'Número/Barra',
+            'Nome de Guerra',
+            'Nome Completo',
+            'Campo de Junção',
+            'UPM Classificado',
+            'UPM Servindo',
+            'Situação',
+            'Atividade',
+            'Destino',
+            'Local',
+            'Comportamento',
+            'Camiseta',
+            'Gandola',
+            'Calça',
+            'Pé',
+            'Cobertura',
+            'Data de Inclusão',
+            'Data Promoção Cabo',
+            'Data Promoção 3º Sargento',
+            'Data Promoção 2º Sargento',
+            'Data Promoção 1º Sargento',
+            'Data Promoção Subtenente',
+            'Data Promoção 2º Tenente',
+            'Data Promoção 1º Tenente',
+            'Data Promoção Capitão',
+            'Data Promoção Major',
+            'Data Promoção Tenente-Coronel',
+            'Data Promoção Coronel',
+            'Matrícula',
+            'ID CI PMMA',
+            'CPF',
+            'Data de Nascimento',
+            'E-mail',
+            'CNH Registro',
+            'CNH Validade',
+            'Categoria',
+            'Título Eleitor Inscrição',
+            'Título Eleitor Zona',
+            'Título Eleitor Seção',
+            'Banco',
+            'Agência',
+            'Conta Corrente',
+            'Telefone Celular',
+            'Telefone Residência',
+            'Endereço',
+            'Bairro',
+            'Município Endereço',
+            'CEP',
+            'Altura',
+            'Peso',
+            'Cútis',
+            'Tipo Sanguíneo',
+            'Sexo',
+            'Nome do Pai',
+            'Nome da Mãe',
+            'Naturalidade',
+            'Estado Civil',
+            'Grau de Instrução',
+            'Curso',
+            'Habilidades',
+            'Idioma',
+            'PASEP',
+            'Ativo']
+
         for col_num, header in enumerate(headers, 1):
             cell = ws.cell(row=1, column=col_num)
             cell.value = header
             cell.font = Font(bold=True)
             cell.alignment = Alignment(horizontal='center')
-        
+
         # 6. Adicionar dados
         for row_num, policial in enumerate(policiais, 2):
             ws.cell(row=row_num, column=1, value=policial.posto_grad or '')
             ws.cell(row=row_num, column=2, value=policial.quadro or '')
-            ws.cell(row=row_num, column=3, value=f"{policial.numero_barra or ''}/{policial.barra or ''}")
+            ws.cell(row=row_num, column=3,
+                    value=f"{policial.numero_barra or ''}/{policial.barra or ''}")
             ws.cell(row=row_num, column=4, value=policial.nome_guerra or '')
             ws.cell(row=row_num, column=5, value=policial.nome_completo or '')
             ws.cell(row=row_num, column=6, value=policial.campo_juncao or '')
-            ws.cell(row=row_num, column=7, value=policial.upm_classificado or '')
+            ws.cell(
+                row=row_num,
+                column=7,
+                value=policial.upm_classificado or '')
             ws.cell(row=row_num, column=8, value=policial.upm_servindo or '')
             ws.cell(row=row_num, column=9, value=policial.situacao or '')
             ws.cell(row=row_num, column=10, value=policial.atividade or '')
@@ -674,20 +802,53 @@ def exportar_militares(request):
             ws.cell(row=row_num, column=17, value=policial.pe or '')
             ws.cell(row=row_num, column=18, value=policial.cobertura or '')
             ws.cell(row=row_num, column=19, value=policial.inclusao or '')
-            
+
             # Dados de promoção
-            ws.cell(row=row_num, column=20, value=policial.data_promocao_cabo or '')
-            ws.cell(row=row_num, column=21, value=policial.data_promocao_3_sargento or '')
-            ws.cell(row=row_num, column=22, value=policial.data_promocao_2_sargento or '')
-            ws.cell(row=row_num, column=23, value=policial.data_promocao_1_sargento or '')
-            ws.cell(row=row_num, column=24, value=policial.data_promocao_subtenente or '')
-            ws.cell(row=row_num, column=25, value=policial.data_promocao_2_tenente or '')
-            ws.cell(row=row_num, column=26, value=policial.data_promocao_1_tenente or '')
-            ws.cell(row=row_num, column=27, value=policial.data_promocao_capitao or '')
-            ws.cell(row=row_num, column=28, value=policial.data_promocao_major or '')
-            ws.cell(row=row_num, column=29, value=policial.data_promocao_tenente_coronel or '')
-            ws.cell(row=row_num, column=30, value=policial.data_promocao_coronel or '')
-            
+            ws.cell(
+                row=row_num,
+                column=20,
+                value=policial.data_promocao_cabo or '')
+            ws.cell(
+                row=row_num,
+                column=21,
+                value=policial.data_promocao_3_sargento or '')
+            ws.cell(
+                row=row_num,
+                column=22,
+                value=policial.data_promocao_2_sargento or '')
+            ws.cell(
+                row=row_num,
+                column=23,
+                value=policial.data_promocao_1_sargento or '')
+            ws.cell(
+                row=row_num,
+                column=24,
+                value=policial.data_promocao_subtenente or '')
+            ws.cell(
+                row=row_num,
+                column=25,
+                value=policial.data_promocao_2_tenente or '')
+            ws.cell(
+                row=row_num,
+                column=26,
+                value=policial.data_promocao_1_tenente or '')
+            ws.cell(
+                row=row_num,
+                column=27,
+                value=policial.data_promocao_capitao or '')
+            ws.cell(
+                row=row_num,
+                column=28,
+                value=policial.data_promocao_major or '')
+            ws.cell(
+                row=row_num,
+                column=29,
+                value=policial.data_promocao_tenente_coronel or '')
+            ws.cell(
+                row=row_num,
+                column=30,
+                value=policial.data_promocao_coronel or '')
+
             # Dados adicionais
             ws.cell(row=row_num, column=31, value=policial.matricula or '')
             ws.cell(row=row_num, column=32, value=policial.id_ci_pmma or '')
@@ -702,9 +863,15 @@ def exportar_militares(request):
             ws.cell(row=row_num, column=41, value=policial.te_secao or '')
             ws.cell(row=row_num, column=42, value=policial.banco or '')
             ws.cell(row=row_num, column=43, value=policial.agencia or '')
-            ws.cell(row=row_num, column=44, value=policial.conta_corrente or '')
+            ws.cell(
+                row=row_num,
+                column=44,
+                value=policial.conta_corrente or '')
             ws.cell(row=row_num, column=45, value=policial.tel_celular or '')
-            ws.cell(row=row_num, column=46, value=policial.tel_residencia or '')
+            ws.cell(
+                row=row_num,
+                column=46,
+                value=policial.tel_residencia or '')
             ws.cell(row=row_num, column=47, value=policial.endereco or '')
             ws.cell(row=row_num, column=48, value=policial.bairro or '')
             ws.cell(row=row_num, column=49, value=policial.municipio_end or '')
@@ -718,12 +885,18 @@ def exportar_militares(request):
             ws.cell(row=row_num, column=57, value=policial.mae or '')
             ws.cell(row=row_num, column=58, value=policial.naturalidade or '')
             ws.cell(row=row_num, column=59, value=policial.estado_civil or '')
-            ws.cell(row=row_num, column=60, value=policial.grau_instrucao or '')
+            ws.cell(
+                row=row_num,
+                column=60,
+                value=policial.grau_instrucao or '')
             ws.cell(row=row_num, column=61, value=policial.curso or '')
             ws.cell(row=row_num, column=62, value=policial.habilidades or '')
             ws.cell(row=row_num, column=63, value=policial.idioma or '')
             ws.cell(row=row_num, column=64, value=policial.pasep or '')
-            ws.cell(row=row_num, column=65, value='Ativo' if policial.ativo else 'Inativo')
+            ws.cell(
+                row=row_num,
+                column=65,
+                value='Ativo' if policial.ativo else 'Inativo')
 
         # 7. Ajustar largura das colunas
         for column in ws.columns:
@@ -733,21 +906,20 @@ def exportar_militares(request):
                 try:
                     if len(str(cell.value)) > max_length:
                         max_length = len(str(cell.value))
-                except:
+                except BaseException:
                     pass
             adjusted_width = (max_length + 2)
             ws.column_dimensions[column_letter].width = adjusted_width
-        
+
         # 8. Criar resposta HTTP
         response = HttpResponse(
-            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-        )
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
         response['Content-Disposition'] = 'attachment; filename="policiais_militares.xlsx"'
-        
+
         # 9. Salvar workbook na resposta
         wb.save(response)
         return response
-    
+
     except Exception as e:
         # Em caso de erro, retornar uma resposta de erro
         return HttpResponse(f"Erro ao exportar dados: {str(e)}", status=500)
@@ -757,10 +929,11 @@ def exportar_militares(request):
 ############# VIEWS DE RELATÓRIOS E CONSULTAS #############
 ###########################################################
 
-# 01 RELATÓRIO DE SITUAÇÃO ********************************************************
+# 01 RELATÓRIO DE SITUAÇÃO ***********************************************
 @login_required
 def relatorio_situacao(request):
-    # Definir as opções de situação diretamente do modelo (se estiverem armazenadas lá)
+    # Definir as opções de situação diretamente do modelo (se estiverem
+    # armazenadas lá)
     situacao_choices = Policial.SITUACAO_CHOICES  # Usando as choices do modelo
 
     # Obter parâmetros de filtro
@@ -807,11 +980,13 @@ def exportar_relatorio_situacao_csv(request):
 
     # Criar o escritor de CSV
     writer = csv.writer(response)
-    writer.writerow(['Nome', 'Matrícula', 'Situação', 'Data de Atualização'])  # Cabeçalho do CSV
+    writer.writerow(['Nome', 'Matrícula', 'Situação',
+                    'Data de Atualização'])  # Cabeçalho do CSV
 
     # Escrever os dados no CSV
     for policial in policiais:
-        writer.writerow([policial.nome, policial.matricula, policial.situacao, policial.data_atualizacao])
+        writer.writerow([policial.nome, policial.matricula,
+                        policial.situacao, policial.data_atualizacao])
 
     return response
 
@@ -838,7 +1013,7 @@ def exportar_relatorio_situacao_pdf(request):
 
     # Criar o PDF
     p = canvas.Canvas(response, pagesize=letter)
-    width, height = letter
+    width, height = letter  # Agora 'letter' está definido
 
     # Adicionar título
     p.setFont("Helvetica-Bold", 16)
@@ -871,7 +1046,8 @@ def exportar_relatorio_situacao_pdf(request):
         p.drawString(50, y_position, policial.nome or '')
         p.drawString(150, y_position, policial.matricula or '')
         p.drawString(250, y_position, policial.situacao or '')
-        p.drawString(350, y_position, str(policial.data_atualizacao) if policial.data_atualizacao else '')
+        p.drawString(350, y_position, str(policial.data_atualizacao)
+                     if policial.data_atualizacao else '')
 
         y_position -= 20  # Move para a próxima linha
 
@@ -881,6 +1057,7 @@ def exportar_relatorio_situacao_pdf(request):
     return response
 
 # 02 RELATÓRIO DE POSTO *******************************************************
+
 
 @login_required
 def relatorio_posto(request):
@@ -900,14 +1077,18 @@ def relatorio_posto(request):
     # Verificando se os dados estão chegando corretamente
     print(f"Total de militares encontrados: {militares.count()}")
     for militar in militares[:5]:  # Mostrar apenas os primeiros 5 para debug
-        print(f"ID: {militar.id} | Nome Guerra: {militar.nome_guerra} | Posto/Graduação: {militar.posto_grad}")
+        print(
+            f"ID: {
+                militar.id} | Nome Guerra: {
+                militar.nome_guerra} | Posto/Graduação: {
+                militar.posto_grad}")
 
-    return render(request, 'relatorio/por_posto_graduacao/relatorio_posto.html', {
-        
-        'militares': militares,
-        'posto_choices': posto_choices,
-        'graduacao_choices': graduacao_choices,
-    })
+    return render(request,
+                  'relatorio/por_posto_graduacao/relatorio_posto.html',
+                  {'militares': militares,
+                   'posto_choices': posto_choices,
+                   'graduacao_choices': graduacao_choices,
+                   })
 
 
 @login_required
@@ -918,7 +1099,8 @@ def exportar_relatorio_posto_csv(request):
     data_fim = request.GET.get('data_fim', '')
 
     # Filtrar os policiais com base nos parâmetros
-    policiais = Policial.objects.all()  # Aqui estava 'Militar', alterado para 'Policial'
+    # Aqui estava 'Militar', alterado para 'Policial'
+    policiais = Policial.objects.all()
 
     if situacao:
         policiais = policiais.filter(situacao=situacao)
@@ -933,13 +1115,16 @@ def exportar_relatorio_posto_csv(request):
 
     # Criar o escritor de CSV
     writer = csv.writer(response)
-    writer.writerow(['Nome', 'Matrícula', 'Situação', 'Data de Atualização'])  # Cabeçalho do CSV
+    writer.writerow(['Nome', 'Matrícula', 'Situação',
+                    'Data de Atualização'])  # Cabeçalho do CSV
 
     # Escrever os dados no CSV
     for policial in policiais:
-        writer.writerow([policial.nome, policial.matricula, policial.situacao, policial.data_atualizacao])
+        writer.writerow([policial.nome, policial.matricula,
+                        policial.situacao, policial.data_atualizacao])
 
     return response
+
 
 @login_required
 def exportar_relatorio_posto_pdf(request):
@@ -997,8 +1182,9 @@ def exportar_relatorio_posto_pdf(request):
         p.drawString(50, y_position, policial.nome_guerra or '')
         p.drawString(200, y_position, policial.posto_grad or '')
         p.drawString(350, y_position, policial.matricula or '')
-        p.drawString(450, y_position, policial.inclusao.strftime('%Y-%m-%d') if policial.inclusao else '')
-        
+        p.drawString(450, y_position, policial.inclusao.strftime(
+            '%Y-%m-%d') if policial.inclusao else '')
+
         y_position -= 20  # Move para a próxima linha
 
     # Salva o PDF
@@ -1006,7 +1192,8 @@ def exportar_relatorio_posto_pdf(request):
 
     return response
 
-# 03 RELATÓRIO POR QUADRO *******************************************************
+# 03 RELATÓRIO POR QUADRO ************************************************
+
 
 def relatorio_quadro(request):
     quadro_choices = Policial.QUADRO_CHOICES
@@ -1049,11 +1236,17 @@ def exportar_relatorio_quadro_csv(request):
 
     # Criar o escritor de CSV
     writer = csv.writer(response)
-    writer.writerow(['Nome de Guerra', 'Posto/Graduação', 'Quadro', 'Matrícula', 'Data de Inclusão'])  # Cabeçalho do CSV
+    writer.writerow(['Nome de Guerra', 'Posto/Graduação', 'Quadro',
+                    'Matrícula', 'Data de Inclusão'])  # Cabeçalho do CSV
     # Escrever os dados no CSV
     for policial in policiais:
-        writer.writerow([policial.nome_guerra, policial.posto_grad, policial.quadro, policial.matricula, policial.inclusao])
+        writer.writerow([policial.nome_guerra,
+                         policial.posto_grad,
+                         policial.quadro,
+                         policial.matricula,
+                         policial.inclusao])
     return response
+
 
 @login_required
 def exportar_relatorio_quadro_pdf(request):
@@ -1113,7 +1306,8 @@ def exportar_relatorio_quadro_pdf(request):
         p.drawString(200, y_position, policial.posto_grad or '')
         p.drawString(350, y_position, policial.quadro or '')
         p.drawString(450, y_position, policial.matricula or '')
-        p.drawString(550, y_position, policial.inclusao.strftime('%Y-%m-%d') if policial.inclusao else '')
+        p.drawString(550, y_position, policial.inclusao.strftime(
+            '%Y-%m-%d') if policial.inclusao else '')
         y_position -= 20  # Move para a próxima linha
     # Salva o PDF
     p.save()
@@ -1125,8 +1319,9 @@ def exportar_relatorio_quadro_pdf(request):
 @login_required
 def relatorio_upm(request):
     # Acessando as choices do campo 'upm_classificado' no formulário
-    upm_classificado_choices = PolicialForm.base_fields['upm_classificado'].choices  # Obter as choices do formulário
-    
+    # Obter as choices do formulário
+    upm_classificado_choices = PolicialForm.base_fields['upm_classificado'].choices
+
     # Obter parâmetros de filtro
     upm_classificado = request.GET.get('upm_classificado', '')
 
@@ -1139,7 +1334,8 @@ def relatorio_upm(request):
     # Passar os dados para o template
     return render(request, 'relatorio/upm/relatorio_upm.html', {
         'militares': militares,
-        'upm_classificado_choices': upm_classificado_choices,  # Passando as choices para o template
+        # Passando as choices para o template
+        'upm_classificado_choices': upm_classificado_choices,
     })
 
 
@@ -1166,11 +1362,17 @@ def exportar_relatorio_upm_csv(request):
 
     # Criar o escritor de CSV
     writer = csv.writer(response)
-    writer.writerow(['Nome de Guerra', 'Posto/Graduação', 'UPM Servindo', 'Matrícula', 'Data de Inclusão'])
+    writer.writerow(['Nome de Guerra', 'Posto/Graduação',
+                    'UPM Servindo', 'Matrícula', 'Data de Inclusão'])
     # Escrever os dados no CSV
     for policial in policiais:
-        writer.writerow([policial.nome_guerra, policial.posto_grad, policial.upm_servindo, policial.matricula, policial.inclusao])
+        writer.writerow([policial.nome_guerra,
+                         policial.posto_grad,
+                         policial.upm_servindo,
+                         policial.matricula,
+                         policial.inclusao])
     return response
+
 
 @login_required
 def exportar_relatorio_upm_pdf(request):
@@ -1230,60 +1432,56 @@ def exportar_relatorio_upm_pdf(request):
         p.drawString(200, y_position, policial.posto_grad or '')
         p.drawString(350, y_position, policial.upm_servindo or '')
         p.drawString(450, y_position, policial.matricula or '')
-        p.drawString(550, y_position, policial.inclusao.strftime('%Y-%m-%d') if policial.inclusao else '')
+        p.drawString(550, y_position, policial.inclusao.strftime(
+            '%Y-%m-%d') if policial.inclusao else '')
         y_position -= 20  # Move para a próxima linha
     # Salva o PDF
     p.save()
     return response
 
 
-
-
 ##########################################################
 ##########################################################
 ##########################################################
 
 
+# 05 ESTATISTICAS GERAIS *************************************************
 
-
-# 05 ESTATISTICAS GERAIS *******************************************************
-
-from django.db.models import Count, Q, Avg, Min
-from django.http import HttpResponse
-import csv
-from datetime import date
 
 @login_required
 def estatisticas_gerais(request):
     # Obter parâmetros de filtro
     upm_filter = request.GET.get('upm', '')
     quadro_filter = request.GET.get('quadro', '')
-    
+
     # Query base com filtros
     query = Q()
     if upm_filter:
         query &= Q(upm=upm_filter)
     if quadro_filter:
         query &= Q(quadro=quadro_filter)
-    
+
     militares = Policial.objects.filter(query)
-    
+
     # Cálculos estatísticos
     total_militares = militares.count()
     total_ativos = militares.filter(ativo=True).count()
-    
+
     # Distribuição por sexo - garantir todas as chaves
     distribuicao_sexo = militares.values('sexo').annotate(total=Count('id'))
     sexo_dict = {'M': 0, 'F': 0, 'O': 0}  # Inicializar com zeros
-    
+
     for item in distribuicao_sexo:
         if item['sexo'] in sexo_dict:
             sexo_dict[item['sexo']] = item['total']
-    
+
     # Militares disponíveis (DISPONIVEL)
     disponiveis = militares.filter(situacao='DISPONIVEL').count()
-    percentual_disponiveis = (disponiveis / total_ativos * 100) if total_ativos > 0 else 0
-    
+    percentual_disponiveis = (
+        disponiveis /
+        total_ativos *
+        100) if total_ativos > 0 else 0
+
     # Cálculo de idade
     hoje = date.today()
     idades = []
@@ -1292,44 +1490,59 @@ def estatisticas_gerais(request):
             (hoje.month, hoje.day) < (militar.nascimento.month, militar.nascimento.day)
         )
         idades.append(idade)
-    
+
     media_idade = sum(idades) / len(idades) if idades else 0
     idade_minima = min(idades) if idades else 0
-    
+
     # Distribuição por posto/graduação
-    distribuicao_posto = militares.values('posto_grad').annotate(total=Count('id')).order_by('-total')
-    posto_labels = [item['posto_grad'] for item in distribuicao_posto if item['posto_grad']]
-    posto_values = [item['total'] for item in distribuicao_posto if item['posto_grad']]
-    
+    distribuicao_posto = militares.values('posto_grad').annotate(
+        total=Count('id')).order_by('-total')
+    posto_labels = [item['posto_grad']
+                    for item in distribuicao_posto if item['posto_grad']]
+    posto_values = [item['total']
+                    for item in distribuicao_posto if item['posto_grad']]
+
     # Distribuição por situação
-    distribuicao_situacao = militares.values('situacao').annotate(total=Count('id')).order_by('-total')
-    situacao_labels = [dict(Policial.SITUACAO_CHOICES).get(item['situacao'], item['situacao']) for item in distribuicao_situacao if item['situacao']]
-    situacao_values = [item['total'] for item in distribuicao_situacao if item['situacao']]
-    
+    distribuicao_situacao = militares.values(
+        'situacao').annotate(total=Count('id')).order_by('-total')
+    situacao_labels = [
+        dict(
+            Policial.SITUACAO_CHOICES).get(
+            item['situacao'],
+            item['situacao']) for item in distribuicao_situacao if item['situacao']]
+    situacao_values = [item['total']
+                       for item in distribuicao_situacao if item['situacao']]
+
     # Detalhamento por UPM
     upm_detalhes = []
-    upms = militares.values('upm').annotate(total=Count('id')).exclude(upm__isnull=True).exclude(upm='')
-    
+    upms = militares.values('upm').annotate(
+        total=Count('id')).exclude(
+        upm__isnull=True).exclude(
+            upm='')
+
     for upm_item in upms:
         upm = upm_item['upm']
         upm_militares = militares.filter(upm=upm)
         total_upm = upm_item['total']
-        
+
         # Oficiais (postos de TEN2 para cima)
         oficiais = upm_militares.filter(
             posto_grad__in=['TEN2', 'TEN1', 'CAP', 'MAJ', 'TC', 'CEL']
         ).count()
-        
+
         # Praças (postos de SD até SUBTEN)
         pracas = upm_militares.filter(
             posto_grad__in=['SD', 'CB', '3º SGT', '2º SGT', '1º SGT', 'SUBTEN']
         ).count()
-        
+
         disponiveis_upm = upm_militares.filter(situacao='DISPONIVEL').count()
         em_servico_upm = upm_militares.filter(situacao='EM_SERVICO').count()
-        
-        percentual_disponibilidade = (disponiveis_upm / total_upm * 100) if total_upm > 0 else 0
-        
+
+        percentual_disponibilidade = (
+            disponiveis_upm /
+            total_upm *
+            100) if total_upm > 0 else 0
+
         upm_detalhes.append({
             'upm': upm,
             'total': total_upm,
@@ -1339,7 +1552,7 @@ def estatisticas_gerais(request):
             'em_servico': em_servico_upm,
             'percentual_disponibilidade': round(percentual_disponibilidade, 1)
         })
-    
+
     # Preparar dados para o template
     estatisticas = {
         'total_militares': total_militares,
@@ -1359,100 +1572,124 @@ def estatisticas_gerais(request):
         },
         'upm_detalhes': upm_detalhes
     }
-    
+
     # Obter choices para os filtros
-    upm_choices = Policial.objects.exclude(upm__isnull=True).exclude(upm='').values_list('upm', flat=True).distinct()
-    
+    upm_choices = Policial.objects.exclude(
+        upm__isnull=True).exclude(
+        upm='').values_list(
+            'upm',
+        flat=True).distinct()
+
     context = {
         'estatisticas': estatisticas,
         'upm_choices': upm_choices,
         'quadro_choices': Policial.QUADRO_CHOICES,
     }
-    
-    return render(request, 'relatorio/estatisticas_gerais/estatisticas_gerais.html', context)
+
+    return render(
+        request,
+        'relatorio/estatisticas_gerais/estatisticas_gerais.html',
+        context)
+
+
 @login_required
 def exportar_estatisticas_gerais_csv(request):
     # Obter os mesmos filtros da view principal
     upm_filter = request.GET.get('upm', '')
     quadro_filter = request.GET.get('quadro', '')
-    
+
     query = Q()
     if upm_filter:
         query &= Q(upm=upm_filter)
     if quadro_filter:
         query &= Q(quadro=quadro_filter)
-    
+
     militares = Policial.objects.filter(query)
-    
+
     # Criar resposta CSV
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="estatisticas_gerais.csv"'
-    
+
     writer = csv.writer(response)
-    
+
     # Escrever cabeçalhos
     writer.writerow(['RELATÓRIO DE ESTATÍSTICAS GERAIS'])
     writer.writerow(['Data de exportação', date.today().strftime('%d/%m/%Y')])
     writer.writerow([])
-    
+
     # Estatísticas básicas
     total_militares = militares.count()
     total_ativos = militares.filter(ativo=True).count()
-    
+
     writer.writerow(['ESTATÍSTICAS BÁSICAS'])
     writer.writerow(['Total de Militares', total_militares])
     writer.writerow(['Total de Ativos', total_ativos])
     writer.writerow(['Total de Inativos', total_militares - total_ativos])
     writer.writerow([])
-    
+
     # Distribuição por sexo
-    
+
     distribuicao_sexo = militares.values('sexo').annotate(total=Count('id'))
-    
+
     writer.writerow(['DISTRIBUIÇÃO POR SEXO'])
     for item in distribuicao_sexo:
         sexo = dict(Policial.SEXO_CHOICES).get(item['sexo'], item['sexo'])
         writer.writerow([sexo, item['total']])
     writer.writerow([])
-    
+
     # Distribuição por posto
     writer.writerow(['DISTRIBUIÇÃO POR POSTO/GRADUAÇÃO'])
-    distribuicao_posto = militares.values('posto_grad').annotate(total=Count('id')).order_by('-total')
+    distribuicao_posto = militares.values('posto_grad').annotate(
+        total=Count('id')).order_by('-total')
     for item in distribuicao_posto:
-        posto = dict(Policial.POSTO_GRADUACAO_CHOICES).get(item['posto_grad'], item['posto_grad'])
+        posto = dict(
+            Policial.POSTO_GRADUACAO_CHOICES).get(
+            item['posto_grad'],
+            item['posto_grad'])
         writer.writerow([posto, item['total']])
     writer.writerow([])
-    
+
     # Distribuição por situação
     writer.writerow(['DISTRIBUIÇÃO POR SITUAÇÃO'])
-    distribuicao_situacao = militares.values('situacao').annotate(total=Count('id')).order_by('-total')
+    distribuicao_situacao = militares.values(
+        'situacao').annotate(total=Count('id')).order_by('-total')
     for item in distribuicao_situacao:
-        situacao = dict(Policial.SITUACAO_CHOICES).get(item['situacao'], item['situacao'])
+        situacao = dict(
+            Policial.SITUACAO_CHOICES).get(
+            item['situacao'],
+            item['situacao'])
         writer.writerow([situacao, item['total']])
     writer.writerow([])
-    
+
     # Detalhamento por UPM
     writer.writerow(['DETALHAMENTO POR UPM'])
-    writer.writerow(['UPM', 'Total', 'Oficiais', 'Praças', 'Disponíveis', 'Em Serviço', '% Disponibilidade'])
-    
-    upms = militares.values('upm').annotate(total=Count('id')).exclude(upm__isnull=True).exclude(upm='')
+    writer.writerow(['UPM', 'Total', 'Oficiais', 'Praças',
+                    'Disponíveis', 'Em Serviço', '% Disponibilidade'])
+
+    upms = militares.values('upm').annotate(
+        total=Count('id')).exclude(
+        upm__isnull=True).exclude(
+            upm='')
     for upm_item in upms:
         upm = upm_item['upm']
         upm_militares = militares.filter(upm=upm)
-        
+
         oficiais = upm_militares.filter(
             posto_grad__in=['TEN2', 'TEN1', 'CAP', 'MAJ', 'TC', 'CEL']
         ).count()
-        
+
         pracas = upm_militares.filter(
             posto_grad__in=['SD', 'CB', '3º SGT', '2º SGT', '1º SGT', 'SUBTEN']
         ).count()
-        
+
         disponiveis_upm = upm_militares.filter(situacao='DISPONIVEL').count()
         em_servico_upm = upm_militares.filter(situacao='EM_SERVICO').count()
-        
-        percentual = (disponiveis_upm / upm_item['total'] * 100) if upm_item['total'] > 0 else 0
-        
+
+        percentual = (
+            disponiveis_upm /
+            upm_item['total'] *
+            100) if upm_item['total'] > 0 else 0
+
         writer.writerow([
             upm,
             upm_item['total'],
@@ -1462,8 +1699,9 @@ def exportar_estatisticas_gerais_csv(request):
             em_servico_upm,
             f'{percentual:.1f}%'
         ])
-    
+
     return response
+
 
 @login_required
 def exportar_estatisticas_gerais_csv(request):
@@ -1481,8 +1719,9 @@ def exportar_estatisticas_gerais_csv(request):
     writer.writerow(['Métrica', 'Valor'])
     writer.writerow(['Total de Policiais', total_policiais])
     writer.writerow(['Total de Policiais Ativos', total_ativos])
-    writer.writerow(['Total de Policiais Inativos', total_inativos])    
+    writer.writerow(['Total de Policiais Inativos', total_inativos])
     return response
+
 
 @login_required
 def exportar_estatisticas_gerais_pdf(request):
@@ -1510,29 +1749,36 @@ def exportar_estatisticas_gerais_pdf(request):
     y_position -= 20
     p.drawString(50, y_position, f"Total de Policiais Ativos: {total_ativos}")
     y_position -= 20
-    p.drawString(50, y_position, f"Total de Policiais Inativos: {total_inativos}")
+    p.drawString(
+        50,
+        y_position,
+        f"Total de Policiais Inativos: {total_inativos}")
 
     # Salva o PDF
     p.save()
 
-    return response 
+    return response
 ###############################################
 
 ##############################################
 ############# VIEWS DE CONSULTAS #############
 ##############################################
 
+
 @login_required
 def consulta_avancada(request):
     return render(request, 'consultas/avancada.html')
+
 
 @login_required
 def consulta_nome(request):
     return render(request, 'consultas/nome.html')
 
+
 @login_required
 def consulta_matricula(request):
     return render(request, 'consultas/matricula.html')
+
 
 @login_required
 def consulta_cpf(request):
@@ -1542,13 +1788,16 @@ def consulta_cpf(request):
 ############# VIEWS DE CONFIGURAÇÕES #############
 ##################################################
 
+
 @login_required
 def gerenciar_usuarios(request):
     return render(request, 'configuracoes/usuarios.html')
 
+
 @login_required
 def perfis_acesso(request):
     return render(request, 'configuracoes/perfis.html')
+
 
 @login_required
 def opcoes_sistema(request):
@@ -1563,9 +1812,11 @@ def opcoes_sistema(request):
 def backup_dados(request):
     return render(request, 'utilitarios/backup.html')
 
+
 @login_required
 def visualizar_logs(request):
     return render(request, 'utilitarios/logs.html')
+
 
 @login_required
 def ajuda_documentacao(request):
@@ -1575,15 +1826,17 @@ def ajuda_documentacao(request):
 ############# VIEWS DE PERFIL #############
 ###########################################
 
+
 @login_required
 def perfil_usuario(request):
     return render(request, 'perfil/usuario.html')
+
 
 @login_required
 def alterar_senha(request):
     return render(request, 'perfil/alterar_senha.html')
 
+
 @login_required
 def preferencias_usuario(request):
     return render(request, 'perfil/preferencias.html')
-
