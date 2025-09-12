@@ -398,3 +398,36 @@ from django.dispatch import receiver
 def create_user_profile(sender, instance, created, **kwargs):
     if created:
         UserProfile.objects.create(user=instance)
+
+
+
+
+######################################## LOGS ##########################################
+
+from django.db import models
+from django.db.models.signals import post_save, post_delete
+from django.dispatch import receiver
+import logging
+
+logger = logging.getLogger('custom')
+
+
+# Signals para logging automático
+@receiver(post_save, sender=Policial)
+def log_policial_salvo(sender, instance, created, **kwargs):
+    if created:
+        action = "criado"
+    else:
+        action = "atualizado"
+    
+    logger.info(
+        f"Policial {action}: {instance.nome} (ID: {instance.id})",
+        extra={'user': getattr(instance, '_current_user', None)}
+    )
+
+@receiver(post_delete, sender=Policial)
+def log_policial_excluido(sender, instance, **kwargs):
+    logger.warning(
+        f"Policial excluído: {instance.nome} (ID: {instance.id})",
+        extra={'user': getattr(instance, '_current_user', None)}
+    )

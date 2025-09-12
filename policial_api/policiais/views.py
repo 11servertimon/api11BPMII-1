@@ -1920,3 +1920,83 @@ def alterar_senha(request):
 @login_required
 def preferencias_usuario(request):
     return render(request, 'perfil/preferencias.html')
+
+
+###########################################
+################## LOGS ###################
+###########################################
+
+import logging
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render, redirect
+from .models import Policial  # Substitua pelo seu modelo
+from .forms import PolicialForm  # Substitua pelo seu form
+
+# Get logger
+logger = logging.getLogger('custom')
+
+@login_required
+def criar_policial(request):
+    if request.method == 'POST':
+        form = PolicialForm(request.POST)
+        if form.is_valid():
+            policial = form.save(commit=False)
+            policial.criado_por = request.user
+            policial.save()
+            
+            # Log de sucesso
+            logger.info(
+                f"Policial criado com sucesso: {policial.nome} (ID: {policial.id})",
+                extra={'user': request.user}
+            )
+            
+            messages.success(request, 'Policial criado com sucesso!')
+            return redirect('lista_policiais')
+        else:
+            # Log de erro de validação
+            logger.warning(
+                f"Falha ao criar policial: {form.errors}",
+                extra={'user': request.user}
+            )
+    else:
+        form = PolicialForm()
+    
+    return render(request, 'criar_policial.html', {'form': form})
+
+@login_required
+def editar_policial(request, id):
+    try:
+        policial = Policial.objects.get(id=id)
+        
+        if request.method == 'POST':
+            form = PolicialForm(request.POST, instance=policial)
+            if form.is_valid():
+                policial = form.save()
+                
+                # Log de edição
+                logger.info(
+                    f"Policial editado: {policial.nome} (ID: {policial.id})",
+                    extra={'user': request.user}
+                )
+                
+                messages.success(request, 'Policial atualizado com sucesso!')
+                return redirect('lista_policiais')
+            else:
+                logger.warning(
+                    f"Falha ao editar policial {id}: {form.errors}",
+                    extra={'user': request.user}
+                )
+        else:
+            form = PolicialForm(instance=policial)
+        
+        return render(request, 'editar_policial.html', {'form': form, 'policial': policial})
+    
+    except Policial.DoesNotExist:
+        # Log de erro
+        logger.error(
+            f"Tentativa de editar policial inexistente: ID {id}",
+            extra={'user': request.user}
+        )
+        messages.error(request, 'Policial não encontrado!')
+        return redirect('lista_policiais')
