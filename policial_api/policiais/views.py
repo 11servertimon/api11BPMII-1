@@ -8,6 +8,13 @@ import csv
 import json
 from datetime import date
 from io import TextIOWrapper
+from docxtpl import DocxTemplate
+from django.utils.timezone import localtime
+import datetime
+from django.utils import timezone
+
+
+
 
 import pandas as pd
 from django.contrib.auth import (authenticate, login, logout,
@@ -957,6 +964,55 @@ def relatorio_situacao(request):
         'situacao_choices': situacao_choices,  # Passando as opções para o template
     })
 
+@login_required
+def exportar_docx_relatorio_situacao(request):
+    # Obter parâmetros de filtro
+    situacao = request.GET.get('situacao', '')
+    data_inicio = request.GET.get('data_inicio', '')
+    data_fim = request.GET.get('data_fim', '')
+
+    # Filtrar os dados de policiais com base nos parâmetros
+    militares = Policial.objects.all()
+
+    if situacao:
+        militares = militares.filter(situacao=situacao)
+    if data_inicio:
+        militares = militares.filter(data_atualizacao__gte=data_inicio)
+    if data_fim:
+        militares = militares.filter(data_atualizacao__lte=data_fim)
+
+    # Carregar o template do relatório DOCX
+    doc = DocxTemplate('policiais/relatorio.docx')
+
+    # Preparar os dados para o template
+    dados_relatorio = []
+    for militar in militares:
+        dados_relatorio.append({
+            'posto_grad': militar.posto_grad,
+            'nome_guerra': militar.nome_guerra,
+            'quadro': militar.quadro,
+            'situacao': militar.situacao,
+            'upm': militar.upm,
+        })
+
+
+    # Preencher o template com os dados
+    context = {
+        'dados': dados_relatorio,
+        'data_atual': timezone.localtime(timezone.now()).strftime('%d/%m/%Y'),  # Corrigido
+    }
+    print ('context', context)
+    # Preencher o template com os dados
+    doc.render(context)
+
+    # Salvar o documento gerado em memória
+    response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+    response['Content-Disposition'] = f'attachment; filename=relatorio_situacao_{datetime.datetime.now().strftime("%Y%m%d")}.docx'
+    
+    # Salvar e retornar o arquivo
+    doc.save(response)
+    return response
+
 
 def exportar_relatorio_situacao_csv(request):
     # Obter parâmetros de filtro
@@ -1767,22 +1823,46 @@ def exportar_estatisticas_gerais_pdf(request):
 
 @login_required
 def consulta_avancada(request):
-    return render(request, 'consultas/avancada.html')
+    # Recebe os parâmetros de busca via GET
+    nome_guerra = request.GET.get('nome_guerra', '')
+    matricula = request.GET.get('matricula', '')
+    cpf = request.GET.get('cpf', '')
+    situacao = request.GET.get('situacao', '')
+    upm = request.GET.get('upm', '')
 
+    # Filtra os policiais com base nos parâmetros recebidos
+    policiais = Policial.objects.all()
+
+    if nome_guerra:
+        policiais = policiais.filter(nome_guerra__icontains=nome_guerra)
+    if matricula:
+        policiais = policiais.filter(matricula__icontains=matricula)
+    if cpf:
+        policiais = policiais.filter(cpf__icontains=cpf)
+    if situacao:
+        policiais = policiais.filter(situacao__icontains=situacao)
+    if upm:
+        policiais = policiais.filter(upm__icontains=upm)
+
+    return render(request, 'consulta/consulta_avancada/consulta_avancada.html', {'policiais': policiais})
 
 @login_required
 def consulta_nome(request):
-    return render(request, 'consultas/nome.html')
-
+    nome_guerra = request.GET.get('nome_guerra', '')
+    policiais = Policial.objects.filter(nome_guerra__icontains=nome_guerra)
+    return render(request, 'policiais/consulta/por_nome_guerra.html', {'policiais': policiais})
 
 @login_required
 def consulta_matricula(request):
-    return render(request, 'consultas/matricula.html')
-
+    matricula = request.GET.get('matricula', '')
+    policiais = Policial.objects.filter(matricula__icontains=matricula)
+    return render(request, 'policiais/consulta/por_matricula.html', {'policiais': policiais})
 
 @login_required
 def consulta_cpf(request):
-    return render(request, 'consultas/cpf.html')
+    cpf = request.GET.get('cpf', '')
+    policiais = Policial.objects.filter(cpf__icontains=cpf)
+    return render(request, 'policiais/consulta/por_cpf.html', {'policiais': policiais})
 
 ##################################################
 ############# VIEWS DE CONFIGURAÇÕES #############

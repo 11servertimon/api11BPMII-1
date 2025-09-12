@@ -51,12 +51,13 @@ urlpatterns = [
     path('relatorios/upm/exportar/pdf/', views.exportar_relatorio_upm_pdf, name='exportar_relatorio_upm_pdf'),
     path('relatorios/estatisticas/exportar/csv/', views.exportar_estatisticas_gerais_csv, name='exportar_estatisticas_gerais'),
     path('relatorios/estatisticas/exportar/pdf/', views.exportar_estatisticas_gerais_pdf, name='exportar_estatisticas_gerais_pdf'),
+    path('relatorios/situacao/exportar/docx/', views.exportar_docx_relatorio_situacao, name='exportar_docx_relatorio_situacao'),
 
     # Consultas
-    path('consultas/avancada/', views.consulta_avancada, name='consulta_avancada'),
-    path('consultas/nome/', views.consulta_nome, name='consulta_nome'),
-    path('consultas/matricula/', views.consulta_matricula, name='consulta_matricula'),
-    path('consultas/cpf/', views.consulta_cpf, name='consulta_cpf'),
+    path('consulta/avancada/', views.consulta_avancada, name='consulta_avancada'),
+    path('consulta/nome-guerra/', views.consulta_nome, name='consulta_nome'),
+    path('consulta/matricula/', views.consulta_matricula, name='consulta_matricula'),
+    path('consulta/cpf/', views.consulta_cpf, name='consulta_cpf'),
     
     # Configurações
     path('configuracoes/usuarios/', views.gerenciar_usuarios, name='gerenciar_usuarios'),

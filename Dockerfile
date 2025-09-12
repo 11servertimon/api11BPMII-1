@@ -1,0 +1,3 @@
+FROM python:alpine3.21
+WORKDIR /API11BPMII
+COPY . .

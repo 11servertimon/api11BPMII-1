@@ -104,9 +104,10 @@
                     <thead class="thead-light">
                         <tr>
                             <th scope="col">ID</th>
-                            <th scope="col">Posto/Graduação</th>
+                            <th scope="col">Posto/Grad</th>
                             <th scope="col">Nome de Guerra</th>
                             <th scope="col">Nome Completo</th>
+                            <th scope="col">Situação</th>
                             <th scope="col">Matrícula</th>
                             <th scope="col">Quadro</th>
                         </tr>
@@ -118,6 +119,21 @@
                             <td>{{ militar.posto_grad|default:"-" }}</td>
                             <td>{{ militar.nome_guerra|default:"-" }}</td>
                             <td>{{ militar.nome_completo|default:"-" }}</td>
+                            <td>
+                                {% if militar.situacao == "DISPONIVEL" %}
+                                    <span class="badge bg-success status-badge">DISPONÍVEL</span>
+                                {% elif militar.situacao == "EM_SERVICO" %}
+                                    <span class="badge bg-primary status-badge">EM SERVIÇO</span>
+                                {% elif militar.situacao == "AFASTADO_LICENCA_MEDICA" %}
+                                    <span class="badge bg-warning status-badge">AFASTADO POR LICENÇA MÉDICA</span>
+                                {% elif militar.situacao == "EM_FERIAS" %}
+                                    <span class="badge bg-info status-badge">EM FÉRIAS</span>
+                                {% elif militar.situacao == "APOSENTADO" %}
+                                    <span class="badge bg-secondary status-badge">APOSENTADO</span>
+                                {% else %}
+                                    <span class="badge bg-dark status-badge">{{ militar.situacao }}</span>
+                                {% endif %}
+                            </td>
                             <td>{{ militar.matricula|default:"-" }}</td>
                             <td>{{ militar.quadro|default:"-" }}</td>
                         </tr>

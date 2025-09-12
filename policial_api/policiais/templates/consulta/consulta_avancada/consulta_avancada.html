@@ -1,0 +1,152 @@
+{% extends "policiais/base.html" %}
+{% load static %}
+
+{% block title %}Consulta Avançada{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card-header {
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #e3e6f0;
+    }
+    .status-badge {
+        font-size: 0.85rem;
+        padding: 0.35em 0.65em;
+    }
+    .filter-card {
+        box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+    }
+    .table-card {
+        box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+    }
+    .export-buttons {
+        margin-top: 20px;
+    }
+    @media (max-width: 768px) {
+        .btn-responsive {
+            margin-bottom: 10px;
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="page-title"><i class="fas fa-search me-2"></i>Consulta Avançada</h1>
+        <div class="d-flex">
+            <a href="{% url 'exportar_relatorio_situacao' %}" class="btn btn-success me-2 btn-responsive">
+                <i class="fas fa-file-csv me-1"></i> CSV
+            </a>
+            <a href="{% url 'exportar_pdf_relatorio_situacao' %}" class="btn btn-danger btn-responsive">
+                <i class="fas fa-file-pdf me-1"></i> PDF
+            </a>
+            <a href="{% url 'exportar_docx_relatorio_situacao' %}" class="btn btn-success me-2 btn-responsive">
+                <i class="fas fa-file-word me-1"></i> DOCX
+            </a>
+        </div>
+    </div>
+
+    <!-- Card de Filtros -->
+    <div class="card filter-card mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-filter me-1"></i>Filtros</h6>
+        </div>
+        <div class="card-body">
+            <form method="GET" action="{% url 'consulta_avancada' %}">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="nome_guerra" class="form-label">Nome/Guerra</label>
+                        <input type="text" class="form-control" id="nome_guerra" name="nome_guerra" value="{{ request.GET.nome_guerra }}">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="matricula" class="form-label">Matrícula</label>
+                        <input type="text" class="form-control" id="matricula" name="matricula" value="{{ request.GET.matricula }}">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="cpf" class="form-label">CPF</label>
+                        <input type="text" class="form-control" id="cpf" name="cpf" value="{{ request.GET.cpf }}">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="situacao" class="form-label">Situação</label>
+                        <select class="form-control" id="situacao" name="situacao">
+                            <option value="">---------</option>
+                            {% for chave, valor in policia.situacao_choices %}
+                                <option value="{{ chave }}" {% if chave == request.GET.situacao %}selected{% endif %}>{{ valor }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="upm" class="form-label">UPM</label>
+                        <input type="text" class="form-control" id="upm" name="upm" value="{{ request.GET.upm }}">
+                    </div>
+                    <div class="col-md-6 d-flex align-items-end mb-3">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-filter me-1"></i> Aplicar Filtros
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Card de Resultados -->
+    <div class="card table-card">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-table me-1"></i>Resultados</h6>
+            <span class="badge bg-info">{{ policiais|length }} registro(s) encontrado(s)</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" width="100%" cellspacing="0">
+                    <thead class="thead-light">
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">Posto/Grad</th>
+                            <th scope="col">Nome de Guerra</th>
+                            <th scope="col">Nome Completo</th> <!-- Coluna adicional -->
+                            <th scope="col">Situação</th>
+                            <th scope="col">Destino</th> <!-- Coluna adicional -->
+                            <th scope="col">UPM</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for policial in policiais %}
+                            <tr>
+                                <td>{{ policial.id }}</td> <!-- Exibe o ID -->
+                                <td>{{ policial.posto_grad }}</td>
+                                <td>{{ policial.nome_guerra }}</td>
+                                <td>{{ policial.nome_completo }}</td> <!-- Exibe o nome completo -->
+                                <td>
+                                    {% if policial.situacao == "DISPONIVEL" %}
+                                        <span class="badge bg-success status-badge">DISPONÍVEL</span>
+                                    {% elif policial.situacao == "EM_SERVICO" %}
+                                        <span class="badge bg-primary status-badge">EM SERVIÇO</span>
+                                    {% elif policial.situacao == "AFASTADO_LICENCA_MEDICA" %}
+                                        <span class="badge bg-warning status-badge">AFASTADO POR LICENÇA MÉDICA</span>
+                                    {% elif policial.situacao == "EM_FERIAS" %}
+                                        <span class="badge bg-info status-badge">EM FÉRIAS</span>
+                                    {% elif policial.situacao == "APOSENTADO" %}
+                                        <span class="badge bg-secondary status-badge">APOSENTADO</span>
+                                    {% else %}
+                                        <span class="badge bg-dark status-badge">{{ policial.situacao }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ policial.destino }}</td> <!-- Exibe o destino -->
+                                <td>{{ policial.upm }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center py-4">
+                                    <i class="fas fa-exclamation-circle me-2"></i>Nenhum policial encontrado com os filtros aplicados.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
