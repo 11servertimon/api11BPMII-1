@@ -12,7 +12,6 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 import os
 from pathlib import Path
-from policiais.logging_config import LOGGING  # Importando a configuração do logging
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -180,31 +179,20 @@ STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')  # Para produção
 
 LOGIN_REDIRECT_URL = 'dashboard'  # Redireciona para o dashboard após login bem-sucedido
 
-
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
     'handlers': {
         'file': {
-            'level': 'DEBUG',
-            'class': 'logging.handlers.RotatingFileHandler',
-            'filename': 'logs/app.log',
-            'maxBytes': 1024 * 1024 * 5,
-            'backupCount': 3,
-        },
-        'console': {
-            'level': 'DEBUG',
-            'class': 'logging.StreamHandler',
-        },
-        'database': {
-            'level': 'INFO',
-            'class': 'policiais.handlers.DatabaseHandler',  # Certifique-se de usar o caminho correto aqui
+            'level': 'ERROR',
+            'class': 'logging.FileHandler',
+            'filename': os.path.join(BASE_DIR, 'logs', 'errors.log'),
         },
     },
     'loggers': {
         'django': {
-            'handlers': ['console', 'file', 'database'],
-            'level': 'DEBUG',
+            'handlers': ['file'],
+            'level': 'ERROR',
             'propagate': True,
         },
     },
