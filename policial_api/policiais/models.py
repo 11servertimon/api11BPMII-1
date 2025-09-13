@@ -418,14 +418,13 @@ from django.contrib.auth.models import User
 logger = logging.getLogger(__name__)
 
 class LogEntry(models.Model):
-    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='policiais_logentries')
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     timestamp = models.DateTimeField(auto_now_add=True)
     level = models.CharField(max_length=10, choices=[('INFO', 'Info'), ('ERROR', 'Error'), ('DEBUG', 'Debug')])
     message = models.TextField()
 
     def __str__(self):
         return f"{self.timestamp} - {self.level} - {self.message}"
-
 
 
 

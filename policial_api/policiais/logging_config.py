@@ -1,7 +1,7 @@
-# policiais/logging_config.py
+# logging_config.py
 import logging
-from policiais.handlers import DatabaseHandler  # Importe o DatabaseHandler corretamente
 
+# Certifique-se de que o caminho para o DatabaseHandler está correto
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
@@ -19,7 +19,7 @@ LOGGING = {
         },
         'database': {
             'level': 'INFO',
-            'class': 'policiais.handlers.DatabaseHandler',  # Usando o caminho correto para DatabaseHandler
+            'class': 'policiais.handlers.DatabaseHandler',  # Verifique se o caminho está correto
         },
     },
     'loggers': {

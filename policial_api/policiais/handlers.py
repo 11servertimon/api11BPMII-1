@@ -1,4 +1,3 @@
-# policiais/handlers.py
 import logging
 from policiais.models import LogEntry  # Certifique-se de que LogEntry está corretamente importado
 
