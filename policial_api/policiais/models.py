@@ -3,6 +3,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
+# from .models import LogEntry
+
 
 
 class Policial(models.Model):
@@ -327,6 +329,10 @@ class Policial(models.Model):
             models.Index(fields=['cnh_validade']),
         ]
 
+
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+
 # Signal para atualizar o campo de junção antes de salvar a instância
 @receiver(pre_save, sender=Policial)
 def atualizar_campo_juncao(sender, instance, **kwargs):
@@ -402,32 +408,74 @@ def create_user_profile(sender, instance, created, **kwargs):
 
 
 
-######################################## LOGS ##########################################
-
-from django.db import models
-from django.db.models.signals import post_save, post_delete
-from django.dispatch import receiver
+#################### LOGS ####################
+# models.py
 import logging
+from django.db import models
+from django.contrib.auth.models import User
 
-logger = logging.getLogger('custom')
+# Configurar o logger
+logger = logging.getLogger(__name__)
+
+class LogEntry(models.Model):
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='policiais_logentries')
+    timestamp = models.DateTimeField(auto_now_add=True)
+    level = models.CharField(max_length=10, choices=[('INFO', 'Info'), ('ERROR', 'Error'), ('DEBUG', 'Debug')])
+    message = models.TextField()
+
+    def __str__(self):
+        return f"{self.timestamp} - {self.level} - {self.message}"
 
 
-# Signals para logging automático
+
+
+
+# settings.py
+
+
+
+class DatabaseHandler(logging.Handler):
+    def emit(self, record):
+        log_entry = LogEntry(
+            level=record.levelname,
+            message=self.format(record),
+            user=getattr(record, 'user', None),
+        )
+        log_entry.save()
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'file': {
+            'level': 'DEBUG',
+            'class': 'logging.handlers.RotatingFileHandler',
+            'filename': 'logs/app.log',
+            'maxBytes': 1024 * 1024 * 5,
+            'backupCount': 3,
+        },
+        'console': {
+            'level': 'DEBUG',
+            'class': 'logging.StreamHandler',
+        },
+        'database': {
+            'level': 'INFO',
+            'class': 'path.to.DatabaseHandler',
+        },
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['console', 'file', 'database'],
+            'level': 'DEBUG',
+            'propagate': True,
+        },
+    },
+}
+
+
 @receiver(post_save, sender=Policial)
-def log_policial_salvo(sender, instance, created, **kwargs):
+def log_policial_creation(sender, instance, created, **kwargs):
     if created:
-        action = "criado"
+        logger.info(f"Novo policial {instance.nome_guerra} ({instance.numero_barra}) criado.")
     else:
-        action = "atualizado"
-    
-    logger.info(
-        f"Policial {action}: {instance.nome} (ID: {instance.id})",
-        extra={'user': getattr(instance, '_current_user', None)}
-    )
-
-@receiver(post_delete, sender=Policial)
-def log_policial_excluido(sender, instance, **kwargs):
-    logger.warning(
-        f"Policial excluído: {instance.nome} (ID: {instance.id})",
-        extra={'user': getattr(instance, '_current_user', None)}
-    )
+        logger.info(f"Policial {instance.nome_guerra} ({instance.numero_barra}) editado.")
