@@ -1,6 +1,7 @@
 from django.contrib import admin
 
 from .models import Policial
+from .models import LogEntry
 
 
 class PolicialAdmin(admin.ModelAdmin):
@@ -52,3 +53,4 @@ class PolicialAdmin(admin.ModelAdmin):
 
 # Registrando o modelo e a classe de administração
 admin.site.register(Policial, PolicialAdmin)
+admin.site.register(LogEntry)
