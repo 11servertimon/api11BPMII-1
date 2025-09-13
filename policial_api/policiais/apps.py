@@ -1,15 +1,12 @@
-# policiais/apps.py
+# apps.py
 from django.apps import AppConfig
 import logging
-from .handlers import DatabaseHandler  # Certifique-se de que DatabaseHandler esteja no caminho correto
 
 class PoliciaisConfig(AppConfig):
     name = 'policiais'
 
     def ready(self):
-        # Configuração de logging
+        from .handlers import DatabaseHandler  # Importação do handler dentro de 'ready()'
         logger = logging.getLogger(__name__)
         logger.setLevel(logging.DEBUG)
-
-        # Adicionando o handler de logging ao logger
-        logger.addHandler(DatabaseHandler())  # Adiciona o handler de banco de dados
+        logger.addHandler(DatabaseHandler())  # Adicionando o handler ao logger

@@ -1,13 +1,10 @@
-# policiais/signals.py
-import logging
-from django.db.models.signals import app_ready
+# signals.py
+from django.db.models.signals import post_save
 from django.dispatch import receiver
-from policiais.handlers import DatabaseHandler  # Importando o DatabaseHandler
+import logging
+from policiais.models import Policial  # Certifique-se de que o modelo está sendo importado corretamente
 
-@receiver(app_ready)
-def configure_logging(sender, **kwargs):
-    logging.basicConfig(level=logging.DEBUG)  # Configuração de logging básica
-    logger = logging.getLogger(__name__)
-
-    # Configurar o DatabaseHandler
-    logger.addHandler(DatabaseHandler())
+@receiver(post_save, sender=Policial)
+def notify_policial_save(sender, instance, created, **kwargs):
+    if created:
+        logging.getLogger(__name__).info(f'Novo policial {instance.nome} foi criado!')
