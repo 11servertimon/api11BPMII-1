@@ -1,6 +1,6 @@
-# policiais/signals.py
 import json
-import threading  # Importação adicionada
+import threading
+from datetime import datetime, date
 from django.db.models.signals import post_save, post_delete, pre_save
 from django.dispatch import receiver
 from django.contrib.auth import get_user
@@ -10,6 +10,7 @@ from django.core.serializers import serialize
 from .models import Policial, AuditLog
 from django.http import HttpRequest
 from django.utils.functional import SimpleLazyObject
+from django.core.serializers.json import DjangoJSONEncoder
 
 # Variável global para armazenar o endereço IP
 _thread_locals = threading.local()
@@ -32,6 +33,16 @@ def get_client_ip(request):
     else:
         ip = request.META.get('REMOTE_ADDR')
     return ip
+
+# Função para serializar datetime em formato ISO 8601 - CORRIGIDA
+def datetime_serializer(obj):
+    if hasattr(obj, 'isoformat'):
+        return obj.isoformat()
+    elif isinstance(obj, (datetime, date)):
+        return obj.isoformat()
+    elif hasattr(obj, 'strftime'):
+        return obj.strftime('%Y-%m-%d %H:%M:%S')
+    raise TypeError(f"Type {type(obj)} not serializable")
 
 class ThreadLocalMiddleware:
     def __init__(self, get_response):
@@ -91,7 +102,13 @@ def log_save(sender, instance, created, **kwargs):
                 }
         
         if changes:
-            alteracoes = json.dumps(changes, ensure_ascii=False)
+            try:
+                # Usar o datetime_serializer para garantir que as datas sejam serializáveis
+                alteracoes = json.dumps(changes, default=datetime_serializer, ensure_ascii=False)
+            except Exception as e:
+                # Em caso de erro na serialização, logar o erro e continuar
+                print(f"Erro na serialização JSON: {e}")
+                alteracoes = json.dumps({"erro_serializacao": str(e)}, ensure_ascii=False)
     
     # Criar log de auditoria
     AuditLog.objects.create(
@@ -129,7 +146,7 @@ def log_delete(sender, instance, **kwargs):
         modelo=sender.__name__,
         objeto_id=instance.pk,
         acao='D',
-        alteracoes=json.dumps({'dados_excluidos': deleted_data}, ensure_ascii=False),
+        alteracoes=json.dumps({'dados_excluidos': deleted_data}, default=datetime_serializer, ensure_ascii=False),
         usuario=user,
         endereco_ip=ip
     )

@@ -126,6 +126,17 @@ class CheckPasswordChangeView(APIView):
 ############# VIEWS DE AUTENTICAÇÃO #############
 #################################################
 
+from django.shortcuts import render, redirect
+from django.contrib.auth import authenticate, login
+from .models import UserProfile
+
+from django.shortcuts import render, redirect
+from django.contrib.auth import authenticate, login
+from .models import UserProfile
+from datetime import datetime
+from django.core.serializers.json import DjangoJSONEncoder
+
+
 def login_view(request):
     if request.method == 'POST':
         username = request.POST['username']
@@ -133,25 +144,33 @@ def login_view(request):
         user = authenticate(request, username=username, password=password)
 
         if user is not None:
-            login(request, user)  # Faz o login do usuário
+            # Tente fazer login sem modificar nenhum objeto
             try:
-                profile = UserProfile.objects.get(user=user)
-                if profile.must_change_password:
-                    # Redireciona para a página de troca de senha
-                    return redirect('/dashboard')
-                else:
-                    # Redireciona para o dashboard
+                login(request, user)
+                
+                # Verifique se precisa redirecionar para mudança de senha
+                try:
+                    profile = UserProfile.objects.get(user=user)
+                    if profile.must_change_password:
+                        return redirect('/dashboard')
+                    else:
+                        return redirect('dashboard')
+                except UserProfile.DoesNotExist:
                     return redirect('dashboard')
-            except UserProfile.DoesNotExist:
-                # Caso não exista o perfil, vai para o dashboard
-                return redirect('dashboard')
+                    
+            except Exception as e:
+                # Log do erro para debug
+                print(f"Erro durante login: {e}")
+                return render(request, 'login/index.html', {
+                    'error_message': 'Erro interno durante o login. Contate o administrador.'
+                })
         else:
-            return render(request, 'login/index.html',
-                          {'error_message': 'Usuário ou senha inválidos'})
+            return render(request, 'login/index.html', {
+                'error_message': 'Usuário ou senha inválidos'
+            })
     else:
         return render(request, 'login/index.html')
-
-
+    
 def dashboard_view(request):
     # Atualizado para o caminho correto
     return render(request, 'policiais/dashboard.html')
