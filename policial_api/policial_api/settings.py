@@ -80,6 +80,8 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'corsheaders.middleware.CorsMiddleware',
+    'policiais.signals.ThreadLocalMiddleware',  # Adicione este middleware
+
 ]
 
 # Permitir todas as origens (APENAS PARA DESENVOLVIMENTO)

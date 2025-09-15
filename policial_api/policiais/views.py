@@ -1977,3 +1977,41 @@ def log_user_login(sender, request, user, **kwargs):
 @receiver(user_logged_out)
 def log_user_logout(sender, request, user, **kwargs):
     logger.info(f"Usuário {user.username} fez logout.")
+
+# views.py
+# policiais/views.py
+from django.shortcuts import render, get_object_or_404
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.views.generic import ListView
+from .models import Policial, AuditLog
+
+class PolicialAuditLogView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    model = AuditLog
+    template_name = 'utilitarios/logs_do_sistema/policial_audit_log.html'
+    context_object_name = 'audit_logs'
+    permission_required = 'policiais.view_auditlog'
+    paginate_by = 20
+    
+    def get_queryset(self):
+        # Verifica se policial_id foi passado na URL
+        policial_id = self.kwargs.get('policial_id')
+        
+        if policial_id:
+            # Filtra logs apenas para o policial específico
+            return AuditLog.objects.filter(
+                modelo='Policial', 
+                objeto_id=policial_id
+            ).select_related('usuario').order_by('-timestamp')
+        else:
+            # Retorna todos os logs (ou pode adicionar outros filtros)
+            return AuditLog.objects.all().select_related('usuario').order_by('-timestamp')
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        
+        # Adiciona o policial ao contexto apenas se policial_id foi fornecido
+        policial_id = self.kwargs.get('policial_id')
+        if policial_id:
+            context['policial'] = get_object_or_404(Policial, id=policial_id)
+        
+        return context
