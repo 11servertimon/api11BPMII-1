@@ -84,7 +84,20 @@ MIDDLEWARE = [
 
 ]
 
-# Permitir todas as origens (APENAS PARA DESENVOLVIMENTO)
+import json
+from datetime import datetime, date
+from django.core.serializers.json import DjangoJSONEncoder
+
+class CustomJSONEncoder(DjangoJSONEncoder):
+    def default(self, obj):
+        if isinstance(obj, (datetime, date)):
+            return obj.isoformat()
+        return super().default(obj)
+
+# Adicione ao settings.py
+SESSION_SERIALIZER = 'django.contrib.sessions.serializers.JSONSerializer'
+JSON_SERIALIZER = CustomJSONEncoder
+
 CORS_ALLOW_ALL_ORIGINS = True
 
 ROOT_URLCONF = 'policial_api.urls'

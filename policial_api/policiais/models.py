@@ -1,14 +1,15 @@
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models.signals import pre_save
+from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
+from django.utils import timezone
+
 # from .models import LogEntry
 
 
 
 class Policial(models.Model):
-
 
     POSTO_GRADUACAO_CHOICES = [
         ('SD', 'SD'),  # Soldado
@@ -165,6 +166,7 @@ class Policial(models.Model):
     cobertura = models.CharField(max_length=150, verbose_name="Cobertura", null=True, blank=True)
     inclusao = models.DateField(verbose_name="Data de Inclusão", null=True, blank=True)
     
+
     # NOVOS CAMPOS DE DATAS DE PROMOÇÃO (em ordem hierárquica)
     # Praças
     data_promocao_cabo = models.DateField(
@@ -392,7 +394,9 @@ def atualizar_campo_juncao(sender, instance, **kwargs):
 class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     must_change_password = models.BooleanField(default=True)
-    
+    # last_login = models.DateTimeField(null=True, blank=True, default=None)  # Garanta que o valor possa ser nulo
+    # created_at = models.DateTimeField(auto_now_add=True)  # Isso funciona automaticamente
+
     def __str__(self):
         return f"Perfil de {self.user.username}"
     
@@ -403,8 +407,10 @@ from django.dispatch import receiver
 @receiver(post_save, sender=User)
 def create_user_profile(sender, instance, created, **kwargs):
     if created:
+        # Garantir que last_login seja uma data válida
+        if instance.last_login is None:
+            instance.last_login = timezone.now()  # Atribuindo o horário atual se for None
         UserProfile.objects.create(user=instance)
-
 
 
 
