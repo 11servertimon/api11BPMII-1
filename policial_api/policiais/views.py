@@ -159,6 +159,23 @@ def custom_logout(request):
     return redirect('login')
 
 
+
+
+
+
+##############################################
+################## BACKUP ####################
+##############################################
+
+import json
+from django.http import JsonResponse
+from django.core.exceptions import PermissionDenied
+from django.contrib.auth.decorators import login_required
+from .models import Policial
+
+
+
+
 ##############################################
 ############# VIEWS DE DASHBOARD #############
 ##############################################
@@ -1888,9 +1905,53 @@ def opcoes_sistema(request):
 ############# VIEWS DE UTILITÁRIOS #############
 ################################################
 
+import json
+from django.http import JsonResponse
+from django.core.exceptions import PermissionDenied
+from django.contrib.auth.decorators import login_required
+from .models import Policial
+from datetime import datetime
+import os
+from decimal import Decimal  # Importando o tipo Decimal corretamente
+
+
 @login_required
 def backup_dados(request):
-    return render(request, 'utilitarios/backup.html')
+    if not request.user.is_superuser:
+        raise PermissionDenied
+
+    # Obter todos os policiais ou dados específicos
+    policiais = Policial.objects.all()
+
+    # Gerar o nome do arquivo com a data atual no formato YYYY-MM-DD
+    data_atual = datetime.now().strftime("%Y-%m-%d")  # Formato: 2025-09-16
+    nome_arquivo = f'backup_{data_atual}.json'  # Ex: backup_2025-09-16.json
+
+    # Converter os dados para um formato serializável em JSON
+    data = []
+    for policial in policiais:
+        policial_data = {
+            field.name: (
+                getattr(policial, field.name).isoformat() if isinstance(getattr(policial, field.name), (date, datetime)) 
+                else float(getattr(policial, field.name)) if isinstance(getattr(policial, field.name), Decimal) 
+                else getattr(policial, field.name)
+            )
+            for field in policial._meta.fields
+        }
+        data.append(policial_data)
+
+    # Caminho para salvar o backup no diretório 'backups'
+    backup_dir = os.path.join(os.getcwd(), 'backups')
+    os.makedirs(backup_dir, exist_ok=True)
+
+    # Caminho completo para o arquivo de backup
+    backup_file_path = os.path.join(backup_dir, nome_arquivo)
+
+    # Criar o arquivo JSON de backup
+    with open(backup_file_path, 'w') as backup_file:
+        json.dump(data, backup_file, indent=4)
+
+    return JsonResponse({'status': 'success', 'message': f'Backup gerado com sucesso! Arquivo: {nome_arquivo}'})
 
 
 @login_required
