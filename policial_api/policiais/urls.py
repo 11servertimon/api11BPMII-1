@@ -60,6 +60,9 @@ urlpatterns = [
     path('consulta/matricula/', views.consulta_matricula, name='consulta_matricula'),
     path('consulta/cpf/', views.consulta_cpf, name='consulta_cpf'),
     
+    # backup e logs
+    path('utilitarios/backup/', views.backup_dados, name='backup_dados'),
+
     # Configurações
     path('configuracoes/usuarios/', views.gerenciar_usuarios, name='gerenciar_usuarios'),
     path('configuracoes/perfis/', views.perfis_acesso, name='perfis_acesso'),
