@@ -1,312 +1,451 @@
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models.signals import pre_save, post_save
+from django.db.models.signals import pre_save
 from django.dispatch import receiver
-from django.utils import timezone
-
-# from .models import LogEntry
-
 
 
 class Policial(models.Model):
 
     POSTO_GRADUACAO_CHOICES = [
-        ('SD', 'SD'),  # Soldado
-        ('CB', 'CB'),  # Cabo
-        ('3º SGT', '3º SGT'),  # Sargento 3º
-        ('2º SGT', '2º SGT'),  # Sargento 2º
-        ('1º SGT', '1º SGT'),  # Sargento 1º
-        ('SUBTEN', 'SUBTEN'),  # Subtenente
-        ('TEN2', '2º TEN'),  # Tenente 2º
-        ('TEN1', '1º TEN'),  # Tenente 1º
-        ('CAP', 'CAP'),  # Capitão
-        ('MAJ', 'MAJ'),  # Major
-        ('TC', 'TC'),  # Tenente-Coronel
-        ('CEL', 'CEL'),  # Coronel
+        ("SD", "SD"),  # Soldado
+        ("CB", "CB"),  # Cabo
+        ("SGT1", "1º SGT"),  # Sargento 1º
+        ("SGT2", "2º SGT"),  # Sargento 2º
+        ("SGT3", "3º SGT"),  # Sargento 3º
+        ("TEN1", "1º TEN"),  # Tenente 1º
+        ("TEN2", "2º TEN"),  # Tenente 2º
+        ("CAP", "CAP"),  # Capitão
+        ("MAJ", "MAJ"),  # Major
+        ("TC", "TC"),  # Tenente-Coronel
+        ("CEL", "CEL"),  # Coronel
     ]
 
     QUADRO_CHOICES = [
-        ('QOPM', 'QOPM'),  # Quadro de Oficiais da Polícia Militar
-        ('QOAPM', 'QOAPM'),  # Quadro de Oficiais Auxiliares da Polícia Milita
-        ('QPMP-0', 'QPMP - 0'),  # Quadro de Praças da Polícia Militar - 0
-        ('QPMP-1', 'QPMP - 1'),  # Quadro de Praças da Polícia Militar - 1
-        ('QPMP-2', 'QPMP - 2'),  # Quadro de Praças da Polícia Militar - 2
-        ('QPMP-3', 'QPMP - 3'),  # Quadro de Praças da Polícia Militar - 3
-        ('QPMP-4', 'QPMP - 4'),  # Quadro de Praças da Polícia Militar - 4
-        ('QPMP-5', 'QPMP - 5'),  # Quadro de Praças da Polícia Militar - 5
-        ('QPMP-6', 'QPMP - 6'),  # Quadro de Praças da Polícia Militar - 6
+        ("QOPM", "QOPM"),  # Quadro de Oficiais da Polícia Militar
+        ("QPMP-0", "QPMP - 0"),  # Quadro de Praças da Polícia Militar - 0
+        ("QPMP-1", "QPMP - 1"),  # Quadro de Praças da Polícia Militar - 1
+        ("QPMP-2", "QPMP - 2"),  # Quadro de Praças da Polícia Militar - 2
+        ("QPMP-3", "QPMP - 3"),  # Quadro de Praças da Polícia Militar - 3
+        ("QPMP-4", "QPMP - 4"),  # Quadro de Praças da Polícia Militar - 4
+        ("QPMP-5", "QPMP - 5"),  # Quadro de Praças da Polícia Militar - 5
+        ("QPMP-6", "QPMP - 6"),  # Quadro de Praças da Polícia Militar - 6
     ]
 
     UPM_CLASSIFICADO_CHOICE = [
-        ('11º BPM', '11º BPM'),
-        ('1ª CIA/11º BPM', '1ª CIA/11º BPM'),
-        ('2ª CIA/11º BPM', '2ª CIA/11º BPM'),
-        ('3ª CIA/11º BPM', '3ª CIA/11º BPM'),
-        ('4ª CIA/11º BPM', '4ª CIA/11º BPM'),
+        ("11º BPM", "11º BPM"),
+        ("1ª CIA/11º BPM", "1ª CIA/11º BPM"),
+        ("2ª CIA/11º BPM", "2ª CIA/11º BPM"),
+        ("3ª CIA/11º BPM", "3ª CIA/11º BPM"),
+        ("4ª CIA/11º BPM", "4ª CIA/11º BPM"),
     ]
 
     SITUACAO_CHOICES = [
-        ('DISPONIVEL', 'DISPONÍVEL'),
-        ('EM_SERVICO', 'EM SERVIÇO'),
-        ('AFASTADO_LICENCA_MEDICA', 'AFASTADO POR LICENÇA MÉDICA'),
-        ('EM_FERIAS', 'EM FÉRIAS'),
-        ('EM_TREINAMENTO', 'EM TREINAMENTO'),
-        ('EM_SERVICO_EXTERNO', 'EM SERVIÇO EXTERNO'),
-        ('AFASTADO_POR_MOTIVOS_PESSOAIS', 'AFASTADO POR MOTIVOS PESSOAIS'),
-        ('AFASTADO_ADMINISTRATIVO', 'AFASTADO ADMINISTRATIVAMENTE'),
-        ('TRANSFERIDO', 'TRANSFERIDO'),
-        ('LICENCIADO', 'LICENCIADO'),
-        ('EXONERADO', 'EXONERADO'),
-        ('APOSENTADO', 'APOSENTADO'),
-        ('BAIXA_DEFINITIVA', 'BAIXA DEFINITIVA'),
-        ('EM_ACAO_SERVICO', 'EM AÇÃO DE SERVIÇO'),
-        ('INDISPONIVEL', 'INDISPONÍVEL'),
-        ('EM_MISSAO_ESPECIAL', 'EM MISSÃO ESPECIAL'),
-        ('SUSPENSO', 'SUSPENSO'),
-        ('REINTEGRACAO', 'EM REINTEGRAÇÃO'),
-        ('ESTAGIO_PROBATORIO', 'EM ESTÁGIO PROBATÓRIO'),
-        ('REFORMADO', 'REFORMADO'),
+        ("DISPONIVEL", "DISPONÍVEL"),
+        ("EM_SERVICO", "EM SERVIÇO"),
+        ("AFASTADO_LICENCA_MEDICA", "AFASTADO POR LICENÇA MÉDICA"),
+        ("EM_FERIAS", "EM FÉRIAS"),
+        ("EM_TREINAMENTO", "EM TREINAMENTO"),
+        ("EM_SERVICO_EXTERNO", "EM SERVIÇO EXTERNO"),
+        ("AFASTADO_POR_MOTIVOS_PESSOAIS", "AFASTADO POR MOTIVOS PESSOAIS"),
+        ("AFASTADO_ADMINISTRATIVO", "AFASTADO ADMINISTRATIVAMENTE"),
+        ("TRANSFERIDO", "TRANSFERIDO"),
+        ("LICENCIADO", "LICENCIADO"),
+        ("EXONERADO", "EXONERADO"),
+        ("APOSENTADO", "APOSENTADO"),
+        ("BAIXA_DEFINITIVA", "BAIXA DEFINITIVA"),
+        ("EM_ACAO_SERVICO", "EM AÇÃO DE SERVIÇO"),
+        ("INDISPONIVEL", "INDISPONÍVEL"),
+        ("EM_MISSAO_ESPECIAL", "EM MISSÃO ESPECIAL"),
+        ("SUSPENSO", "SUSPENSO"),
+        ("REINTEGRACAO", "EM REINTEGRAÇÃO"),
+        ("ESTAGIO_PROBATORIO", "EM ESTÁGIO PROBATÓRIO"),
+        ("REFORMADO", "REFORMADO"),
     ]
 
     ATIVIDADE_CHOICE = [
-        ('FIM', 'FIM'),
-        ('MEIO', 'MEIO'),
-        ('MEIO/FIM', 'MEIO/FIM'),
+        ("FIM", "FIM"),
+        ("MEIO", "MEIO"),
+        ("MEIO/FIM", "MEIO/FIM"),
     ]
 
     DESTINO_CHOICES = [
-        ('SEDE', 'SEDE'),
-        ('3ª CIA', '3ª CIA'),
-        ('4ª CIA', '4ª CIA'),
-        ('COMANDANTE', 'COMANDANTE'),
-        ('SUBCOMANDANTE', 'SUBCOMANDANTE'), 
-        ('PROERD','PROERD'),
+        ("SEDE", "SEDE"),
+        ("3ª CIA", "3ª CIA"),
+        ("4ª CIA", "4ª CIA"),
+        ("COMANDANTE", "COMANDANTE"),
+        ("SUBCOMANDANTE", "SUBCOMANDANTE"),
+        ("PROERD", "PROERD"),
     ]
 
     LOCAL_CHOICES = [
-        ('SEDE', 'SEDE'),
-        ('MATÕES', 'MATÕES'),
-        ('PARNARAMA', 'PARNARAMA'),
+        ("SEDE", "SEDE"),
+        ("MATÕES", "MATÕES"),
+        ("PARNARAMA", "PARNARAMA"),
     ]
 
     COMPORTAMENTO_CHOICE = [
-        ('MAU', 'MAU'),
-        ('BOM', 'BOM'),
-        ('ÓTIMO', 'ÓTIMO'),
-        ('EXCEPCIONAL', 'EXCEPCIONAL'),
+        ("MAU", "MAU"),
+        ("BOM", "BOM"),
+        ("ÓTIMO", "ÓTIMO"),
+        ("EXCEPCIONAL", "EXCEPCIONAL"),
     ]
 
     CAMISETA_CHOICE = [
-        ('P', 'P'),
-        ('M', 'M'),
-        ('G', 'G'),
-        ('GG', 'GG'),
-        ('XG', 'XG'),
+        ("P", "P"),
+        ("M", "M"),
+        ("G", "G"),
+        ("GG", "GG"),
+        ("XG", "XG"),
     ]
 
     CUTIS_CHOICES = [
-        ('BRANCO', 'BRANCO'),
-        ('MORENO', 'MORENO'),
-        ('NEGRO', 'NEGRO'),
-        ('INDIO', 'INDIO'),  # "Índio" em maiúsculo
-        ('PARDO', 'PARDO'),
+        ("BRANCO", "BRANCO"),
+        ("MORENO", "MORENO"),
+        ("NEGRO", "NEGRO"),
+        ("INDIO", "INDIO"),  # "Índio" em maiúsculo
+        ("PARDO", "PARDO"),
     ]
 
     SANGUE_CHOICES = [
-        ('A_POSITIVO', 'A+'),
-        ('A_NEGATIVO', 'A-'),
-        ('B_POSITIVO', 'B+'),
-        ('B_NEGATIVO', 'B-'),
-        ('AB_POSITIVO', 'AB+'),
-        ('AB_NEGATIVO', 'AB-'),
-        ('O_POSITIVO', 'O+'),
-        ('O_NEGATIVO', 'O-'),
+        ("A_POSITIVO", "A+"),
+        ("A_NEGATIVO", "A-"),
+        ("B_POSITIVO", "B+"),
+        ("B_NEGATIVO", "B-"),
+        ("AB_POSITIVO", "AB+"),
+        ("AB_NEGATIVO", "AB-"),
+        ("O_POSITIVO", "O+"),
+        ("O_NEGATIVO", "O-"),
     ]
 
     SEXO_CHOICES = [
-        ('M', 'M'),  # Masculino
-        ('F', 'F'),  # Feminino
-        ('O', 'O'),  # Outro
+        ("M", "M"),  # Masculino
+        ("F", "F"),  # Feminino
+        ("O", "O"),  # Outro
     ]
 
     ESTADO_CIVIL_CHOICES = [
-        ('SOLTEIRO', 'SOLTEIRO'),
-        ('CASADO', 'CASADO'),
-        ('DIVORCIADO', 'DIVORCIADO'),
-        ('VIUVO', 'VIÚVO'),
-        ('UNIAO_ESTAVEL', 'UNIÃO ESTÁVEL'),
+        ("SOLTEIRO", "SOLTEIRO"),
+        ("CASADO", "CASADO"),
+        ("DIVORCIADO", "DIVORCIADO"),
+        ("VIUVO", "VIÚVO"),
+        ("UNIAO_ESTAVEL", "UNIÃO ESTÁVEL"),
     ]
-    
+
     # Campos existentes...
     # ord = models.IntegerField(verbose_name="Ordem", null=True, blank=True)
     area = models.CharField(max_length=150, verbose_name="Área", null=True, blank=True)
     upm = models.CharField(max_length=150, verbose_name="UPM", null=True, blank=True)
-    municipio = models.CharField(max_length=150, verbose_name="Município", null=True, blank=True)
-    posto_grad = models.CharField(max_length=150, verbose_name="Posto/Graduação", null=True, blank=True, choices=POSTO_GRADUACAO_CHOICES)
-    quadro = models.CharField(max_length=150, verbose_name="Quadro", null=True, blank=True, choices=QUADRO_CHOICES)
-    numero_barra = models.CharField(max_length=150, verbose_name="Número", null=True, blank=True)
-    barra = models.CharField(max_length=150, verbose_name="Barra", null=True, blank=True)
-    nome_guerra = models.CharField(max_length=150, verbose_name="Nome de Guerra", null=True, blank=True)
-    nome_completo = models.CharField(max_length=150, verbose_name="Nome Completo", null=True, blank=True)
-    campo_juncao = models.CharField(max_length=300, verbose_name="Campo de Junção", null=True, blank=True)
-    upm_classificado = models.CharField(max_length=150, verbose_name="UPM Classificado", null=True, blank=True, choices=UPM_CLASSIFICADO_CHOICE)
-    upm_servindo = models.CharField(max_length=150, verbose_name="UPM Servindo", null=True, blank=True)
-    situacao = models.CharField(max_length=150, verbose_name="Situação", null=True, blank=True, choices=SITUACAO_CHOICES)
-    data_de_inicio = models.DateField(verbose_name="Data de Início", null=True, blank=True)
-    data_de_retorno = models.DateField(verbose_name="Data de Retorno", null=True, blank=True)
-    atividade = models.CharField(max_length=150, verbose_name="Atividade", null=True, blank=True, choices=ATIVIDADE_CHOICE)
-    destino = models.CharField(max_length=150, verbose_name="Destino", null=True, blank=True, choices=DESTINO_CHOICES)
-    local = models.CharField(max_length=150, verbose_name="Local", null=True, blank=True)
-    comportamento = models.CharField(max_length=150, verbose_name="Comportamento", null=True, blank=True, choices=COMPORTAMENTO_CHOICE)
-    camiseta = models.CharField(max_length=150, verbose_name="Camiseta", null=True, blank=True, choices=CAMISETA_CHOICE)
-    gandola = models.CharField(max_length=150, verbose_name="Gandola", null=True, blank=True)
-    calca = models.CharField(max_length=150, verbose_name="Calça", null=True, blank=True)
+    municipio = models.CharField(
+        max_length=150, verbose_name="Município", null=True, blank=True
+    )
+    posto_grad = models.CharField(
+        max_length=150,
+        verbose_name="Posto/Graduação",
+        null=True,
+        blank=True,
+        choices=POSTO_GRADUACAO_CHOICES,
+    )
+    quadro = models.CharField(
+        max_length=150,
+        verbose_name="Quadro",
+        null=True,
+        blank=True,
+        choices=QUADRO_CHOICES,
+    )
+    numero_barra = models.CharField(
+        max_length=150, verbose_name="Número", null=True, blank=True
+    )
+    barra = models.CharField(
+        max_length=150, verbose_name="Barra", null=True, blank=True
+    )
+    nome_guerra = models.CharField(
+        max_length=150, verbose_name="Nome de Guerra", null=True, blank=True
+    )
+    nome_completo = models.CharField(
+        max_length=150, verbose_name="Nome Completo", null=True, blank=True
+    )
+    campo_juncao = models.CharField(
+        max_length=300, verbose_name="Campo de Junção", null=True, blank=True
+    )
+    upm_classificado = models.CharField(
+        max_length=150,
+        verbose_name="UPM Classificado",
+        null=True,
+        blank=True,
+        choices=UPM_CLASSIFICADO_CHOICE,
+    )
+    upm_servindo = models.CharField(
+        max_length=150, verbose_name="UPM Servindo", null=True, blank=True
+    )
+    situacao = models.CharField(
+        max_length=150,
+        verbose_name="Situação",
+        null=True,
+        blank=True,
+        choices=SITUACAO_CHOICES,
+    )
+    data_de_inicio = models.DateField(
+        verbose_name="Data de Início", null=True, blank=True
+    )
+    data_de_retorno = models.DateField(
+        verbose_name="Data de Retorno", null=True, blank=True
+    )
+    atividade = models.CharField(
+        max_length=150,
+        verbose_name="Atividade",
+        null=True,
+        blank=True,
+        choices=ATIVIDADE_CHOICE,
+    )
+    destino = models.CharField(
+        max_length=150,
+        verbose_name="Destino",
+        null=True,
+        blank=True,
+        choices=DESTINO_CHOICES,
+    )
+    local = models.CharField(
+        max_length=150, verbose_name="Local", null=True, blank=True
+    )
+    comportamento = models.CharField(
+        max_length=150,
+        verbose_name="Comportamento",
+        null=True,
+        blank=True,
+        choices=COMPORTAMENTO_CHOICE,
+    )
+    camiseta = models.CharField(
+        max_length=150,
+        verbose_name="Camiseta",
+        null=True,
+        blank=True,
+        choices=CAMISETA_CHOICE,
+    )
+    gandola = models.CharField(
+        max_length=150, verbose_name="Gandola", null=True, blank=True
+    )
+    calca = models.CharField(
+        max_length=150, verbose_name="Calça", null=True, blank=True
+    )
     pe = models.CharField(max_length=150, verbose_name="Pé", null=True, blank=True)
-    cobertura = models.CharField(max_length=150, verbose_name="Cobertura", null=True, blank=True)
+    cobertura = models.CharField(
+        max_length=150, verbose_name="Cobertura", null=True, blank=True
+    )
     inclusao = models.DateField(verbose_name="Data de Inclusão", null=True, blank=True)
-    
 
     # NOVOS CAMPOS DE DATAS DE PROMOÇÃO (em ordem hierárquica)
     # Praças
     data_promocao_cabo = models.DateField(
-        verbose_name="Data de Promoção a Cabo", 
-        null=True, 
+        verbose_name="Data de Promoção a Cabo",
+        null=True,
         blank=True,
-        help_text="Data em que foi promovido à patente de Cabo"
+        help_text="Data em que foi promovido à patente de Cabo",
     )
     data_promocao_3_sargento = models.DateField(
-        verbose_name="Data de Promoção a 3º Sargento", 
-        null=True, 
+        verbose_name="Data de Promoção a 3º Sargento",
+        null=True,
         blank=True,
-        help_text="Data em que foi promovido à patente de 3º Sargento"
+        help_text="Data em que foi promovido à patente de 3º Sargento",
     )
     data_promocao_2_sargento = models.DateField(
-        verbose_name="Data de Promoção a 2º Sargento", 
-        null=True, 
+        verbose_name="Data de Promoção a 2º Sargento",
+        null=True,
         blank=True,
-        help_text="Data em que foi promovido à patente de 2º Sargento"
+        help_text="Data em que foi promovido à patente de 2º Sargento",
     )
     data_promocao_1_sargento = models.DateField(
-        verbose_name="Data de Promoção a 1º Sargento", 
-        null=True, 
+        verbose_name="Data de Promoção a 1º Sargento",
+        null=True,
         blank=True,
-        help_text="Data em que foi promovido à patente de 1º Sargento"
+        help_text="Data em que foi promovido à patente de 1º Sargento",
     )
     data_promocao_subtenente = models.DateField(
-        verbose_name="Data de Promoção a Subtenente", 
-        null=True, 
+        verbose_name="Data de Promoção a Subtenente",
+        null=True,
         blank=True,
-        help_text="Data em que foi promovido à patente de Subtenente"
+        help_text="Data em que foi promovido à patente de Subtenente",
     )
-    
+
     # Oficiais
     data_promocao_2_tenente = models.DateField(
-        verbose_name="Data de Promoção a 2º Tenente", 
-        null=True, 
+        verbose_name="Data de Promoção a 2º Tenente",
+        null=True,
         blank=True,
-        help_text="Data em que foi promovido à patente de 2º Tenente"
+        help_text="Data em que foi promovido à patente de 2º Tenente",
     )
     data_promocao_1_tenente = models.DateField(
-        verbose_name="Data de Promoção a 1º Tenente", 
-        null=True, 
+        verbose_name="Data de Promoção a 1º Tenente",
+        null=True,
         blank=True,
-        help_text="Data em que foi promovido à patente de 1º Tenente"
+        help_text="Data em que foi promovido à patente de 1º Tenente",
     )
     data_promocao_capitao = models.DateField(
-        verbose_name="Data de Promoção a Capitão", 
-        null=True, 
+        verbose_name="Data de Promoção a Capitão",
+        null=True,
         blank=True,
-        help_text="Data em que foi promovido à patente de Capitão"
+        help_text="Data em que foi promovido à patente de Capitão",
     )
     data_promocao_major = models.DateField(
-        verbose_name="Data de Promoção a Major", 
-        null=True, 
+        verbose_name="Data de Promoção a Major",
+        null=True,
         blank=True,
-        help_text="Data em que foi promovido à patente de Major"
+        help_text="Data em que foi promovido à patente de Major",
     )
     data_promocao_tenente_coronel = models.DateField(
-        verbose_name="Data de Promoção a Tenente-Coronel", 
-        null=True, 
+        verbose_name="Data de Promoção a Tenente-Coronel",
+        null=True,
         blank=True,
-        help_text="Data em que foi promovido à patente de Tenente-Coronel"
+        help_text="Data em que foi promovido à patente de Tenente-Coronel",
     )
     data_promocao_coronel = models.DateField(
-        verbose_name="Data de Promoção a Coronel", 
-        null=True, 
+        verbose_name="Data de Promoção a Coronel",
+        null=True,
         blank=True,
-        help_text="Data em que foi promovido à patente de Coronel"
+        help_text="Data em que foi promovido à patente de Coronel",
     )
-    
+
     # [Restante dos campos existentes...]
-    matricula = models.CharField(max_length=150, verbose_name="Matrícula", null=True, blank=True)
-    id_ci_pmma = models.CharField(max_length=150, verbose_name="ID CI PMMA", null=True, blank=True)
+    matricula = models.CharField(
+        max_length=150, verbose_name="Matrícula", null=True, blank=True
+    )
+    id_ci_pmma = models.CharField(
+        max_length=150, verbose_name="ID CI PMMA", null=True, blank=True
+    )
     cpf = models.CharField(max_length=150, verbose_name="CPF", null=True, blank=True)
-    nascimento = models.DateField(verbose_name="Data de Nascimento", null=True, blank=True)
+    nascimento = models.DateField(
+        verbose_name="Data de Nascimento", null=True, blank=True
+    )
     email = models.EmailField(verbose_name="E-mail", blank=True, null=True)
-    cnh_registro = models.CharField(max_length=150, verbose_name="CNH Registro", blank=True, null=True)
+    cnh_registro = models.CharField(
+        max_length=150, verbose_name="CNH Registro", blank=True, null=True
+    )
     cnh_validade = models.DateField(verbose_name="CNH Validade", null=True, blank=True)
-    categoria = models.CharField(max_length=150, verbose_name="Categoria", blank=True, null=True)
-    te_insc = models.CharField(max_length=150, verbose_name="Título Eleitor Inscrição", blank=True, null=True)
-    te_zona = models.CharField(max_length=150, verbose_name="Título Eleitor Zona", blank=True, null=True)
-    te_secao = models.CharField(max_length=150, verbose_name="Título Eleitor Seção", blank=True, null=True)
-    banco = models.CharField(max_length=150, verbose_name="Banco", blank=True, null=True)
-    agencia = models.CharField(max_length=150, verbose_name="Agência", blank=True, null=True)
-    conta_corrente = models.CharField(max_length=150, verbose_name="Conta Corrente", blank=True, null=True)
-    tel_celular = models.CharField(max_length=150, verbose_name="Telefone Celular", blank=True, null=True)
-    tel_residencia = models.CharField(max_length=150, verbose_name="Telefone Residência", blank=True, null=True)
-    endereco = models.CharField(max_length=150, verbose_name="Endereço", blank=True, null=True)
-    bairro = models.CharField(max_length=150, verbose_name="Bairro", blank=True, null=True)
-    municipio_end = models.CharField(max_length=150, verbose_name="Município Endereço", blank=True, null=True)
+    categoria = models.CharField(
+        max_length=150, verbose_name="Categoria", blank=True, null=True
+    )
+    te_insc = models.CharField(
+        max_length=150, verbose_name="Título Eleitor Inscrição", blank=True, null=True
+    )
+    te_zona = models.CharField(
+        max_length=150, verbose_name="Título Eleitor Zona", blank=True, null=True
+    )
+    te_secao = models.CharField(
+        max_length=150, verbose_name="Título Eleitor Seção", blank=True, null=True
+    )
+    banco = models.CharField(
+        max_length=150, verbose_name="Banco", blank=True, null=True
+    )
+    agencia = models.CharField(
+        max_length=150, verbose_name="Agência", blank=True, null=True
+    )
+    conta_corrente = models.CharField(
+        max_length=150, verbose_name="Conta Corrente", blank=True, null=True
+    )
+    tel_celular = models.CharField(
+        max_length=150, verbose_name="Telefone Celular", blank=True, null=True
+    )
+    tel_residencia = models.CharField(
+        max_length=150, verbose_name="Telefone Residência", blank=True, null=True
+    )
+    endereco = models.CharField(
+        max_length=150, verbose_name="Endereço", blank=True, null=True
+    )
+    bairro = models.CharField(
+        max_length=150, verbose_name="Bairro", blank=True, null=True
+    )
+    municipio_end = models.CharField(
+        max_length=150, verbose_name="Município Endereço", blank=True, null=True
+    )
     cep = models.CharField(max_length=150, verbose_name="CEP", blank=True, null=True)
-    altura = models.DecimalField(max_digits=5, decimal_places=2, verbose_name="Altura", null=True, blank=True)
-    peso = models.DecimalField(max_digits=6, decimal_places=2, verbose_name="Peso", null=True, blank=True)
-    cutis = models.CharField(max_length=150, verbose_name="Cútis", blank=True, null=True, choices=CUTIS_CHOICES)
-    sangue = models.CharField(max_length=150, verbose_name="Tipo Sanguíneo", blank=True, null=True, choices=SANGUE_CHOICES)
-    sexo = models.CharField(max_length=1, choices=SEXO_CHOICES, verbose_name="Sexo", null=True, blank=True)
-    pai = models.CharField(max_length=150, verbose_name="Nome do Pai", blank=True, null=True)
-    mae = models.CharField(max_length=150, verbose_name="Nome da Mãe", blank=True, null=True)
-    naturalidade = models.CharField(max_length=150, verbose_name="Naturalidade", blank=True, null=True)
-    estado_civil = models.CharField(max_length=150, verbose_name="Estado Civil", blank=True, null=True, choices=ESTADO_CIVIL_CHOICES)
-    grau_instrucao = models.CharField(max_length=150, verbose_name="Grau de Instrução", blank=True, null=True)
-    curso = models.CharField(max_length=150, verbose_name="Curso", blank=True, null=True)
+    altura = models.DecimalField(
+        max_digits=5, decimal_places=2, verbose_name="Altura", null=True, blank=True
+    )
+    peso = models.DecimalField(
+        max_digits=6, decimal_places=2, verbose_name="Peso", null=True, blank=True
+    )
+    cutis = models.CharField(
+        max_length=150,
+        verbose_name="Cútis",
+        blank=True,
+        null=True,
+        choices=CUTIS_CHOICES,
+    )
+    sangue = models.CharField(
+        max_length=150,
+        verbose_name="Tipo Sanguíneo",
+        blank=True,
+        null=True,
+        choices=SANGUE_CHOICES,
+    )
+    sexo = models.CharField(
+        max_length=1, choices=SEXO_CHOICES, verbose_name="Sexo", null=True, blank=True
+    )
+    pai = models.CharField(
+        max_length=150, verbose_name="Nome do Pai", blank=True, null=True
+    )
+    mae = models.CharField(
+        max_length=150, verbose_name="Nome da Mãe", blank=True, null=True
+    )
+    naturalidade = models.CharField(
+        max_length=150, verbose_name="Naturalidade", blank=True, null=True
+    )
+    estado_civil = models.CharField(
+        max_length=150,
+        verbose_name="Estado Civil",
+        blank=True,
+        null=True,
+        choices=ESTADO_CIVIL_CHOICES,
+    )
+    grau_instrucao = models.CharField(
+        max_length=150, verbose_name="Grau de Instrução", blank=True, null=True
+    )
+    curso = models.CharField(
+        max_length=150, verbose_name="Curso", blank=True, null=True
+    )
     habilidades = models.TextField(verbose_name="Habilidades", blank=True, null=True)
-    idioma = models.CharField(max_length=150, verbose_name="Idioma", blank=True, null=True)
-    pasep = models.CharField(max_length=150, verbose_name="PASEP", blank=True, null=True)
-    ativo = models.BooleanField(default=True, verbose_name="Ativo", null=True, blank=True)
+    idioma = models.CharField(
+        max_length=150, verbose_name="Idioma", blank=True, null=True
+    )
+    pasep = models.CharField(
+        max_length=150, verbose_name="PASEP", blank=True, null=True
+    )
+    ativo = models.BooleanField(
+        default=True, verbose_name="Ativo", null=True, blank=True
+    )
 
     def clean(self):
         """
         Validação personalizada para garantir consistência nas datas de promoção
         """
         super().clean()
-        
+
         # Lista de campos de promoção em ordem hierárquica
         promocoes_ordem = [
-            'data_promocao_cabo',
-            'data_promocao_3_sargento', 
-            'data_promocao_2_sargento',
-            'data_promocao_1_sargento',
-            'data_promocao_subtenente',
-            'data_promocao_2_tenente',
-            'data_promocao_1_tenente',
-            'data_promocao_capitao',
-            'data_promocao_major',
-            'data_promocao_tenente_coronel',
-            'data_promocao_coronel'
+            "data_promocao_cabo",
+            "data_promocao_3_sargento",
+            "data_promocao_2_sargento",
+            "data_promocao_1_sargento",
+            "data_promocao_subtenente",
+            "data_promocao_2_tenente",
+            "data_promocao_1_tenente",
+            "data_promocao_capitao",
+            "data_promocao_major",
+            "data_promocao_tenente_coronel",
+            "data_promocao_coronel",
         ]
-        
+
         # Verifica se as datas estão em ordem cronológica
         datas_preenchidas = []
         for campo in promocoes_ordem:
             data = getattr(self, campo)
             if data:
                 datas_preenchidas.append((campo, data))
-        
+
         for i in range(1, len(datas_preenchidas)):
             campo_atual, data_atual = datas_preenchidas[i]
-            campo_anterior, data_anterior = datas_preenchidas[i-1]
-            
+            campo_anterior, data_anterior = datas_preenchidas[i - 1]
+
             if data_atual < data_anterior:
                 raise ValidationError(
                     f"A data de {self._meta.get_field(campo_atual).verbose_name} "
@@ -321,85 +460,38 @@ class Policial(models.Model):
         verbose_name = "Militar"
         verbose_name_plural = "Militares"
         indexes = [
-            models.Index(fields=['ativo']),
-            models.Index(fields=['posto_grad']),
-            models.Index(fields=['situacao']),
-            models.Index(fields=['quadro']),
-            models.Index(fields=['upm']),
-            models.Index(fields=['sangue']),
-            models.Index(fields=['inclusao']),
-            models.Index(fields=['cnh_validade']),
+            models.Index(fields=["ativo"]),
+            models.Index(fields=["posto_grad"]),
+            models.Index(fields=["situacao"]),
+            models.Index(fields=["quadro"]),
+            models.Index(fields=["upm"]),
+            models.Index(fields=["sangue"]),
+            models.Index(fields=["inclusao"]),
+            models.Index(fields=["cnh_validade"]),
         ]
 
-
-from django.db.models.signals import post_save
-from django.dispatch import receiver
 
 # Signal para atualizar o campo de junção antes de salvar a instância
 @receiver(pre_save, sender=Policial)
 def atualizar_campo_juncao(sender, instance, **kwargs):
-    partes = []
-    
-    if instance.posto_grad:
-        # Mapeia os valores para a abreviação desejada
-        posto_map = {
-            '3º SGT': '3º SGT',
-            '2º SGT': '2º SGT', 
-            '1º SGT': '1º SGT',
-            'SUBTEN': 'SUBTEN',
-            'TEN2': '2º TEN',
-            'TEN1': '1º TEN',
-            'CAP': 'CAP',
-            'MAJ': 'MAJ', 
-            'TC': 'TC',
-            'CEL': 'CEL',
-            'SD': 'SD',
-            'CB': 'CB'
-        }
-        # Usa o mapeamento ou o valor original se não estiver no mapa
-        posto_abreviado = posto_map.get(instance.posto_grad, instance.posto_grad)
-        partes.append(posto_abreviado)
-    
-    # Tratamento especial para o quadro
-    if instance.quadro:
-        if instance.quadro in ['QOPM', 'QOAPM']:
-            # Mantém QOPM ou QOAPM completos
-            partes.append(instance.quadro)
-        else:
-            # Para outros quadros, pega apenas "PM" se existir no nome
-            if 'PM' in instance.quadro:
-                partes.append('PM')
-            else:
-                partes.append(instance.quadro)
-    
-    if instance.numero_barra and instance.barra:
-        # Pega apenas os 2 últimos dígitos da barra
-        barra_curta = instance.barra[-2:] if len(instance.barra) >= 2 else instance.barra
-        partes.append(f"{instance.numero_barra}/{barra_curta}")
-    elif instance.numero_barra:
-        partes.append(instance.numero_barra)
-    elif instance.barra:
-        # Pega apenas os 2 últimos dígitos da barra mesmo quando não tem numero_barra
-        barra_curta = instance.barra[-2:] if len(instance.barra) >= 2 else instance.barra
-        partes.append(barra_curta)
-    
-    if instance.nome_guerra:
-        partes.append(instance.nome_guerra)
-    
-    if partes:
-        instance.campo_juncao = " ".join(partes)
-    else:
-        instance.campo_juncao = None
+    if (
+        instance.posto_grad
+        and instance.quadro
+        and instance.numero_barra
+        and instance.barra
+        and instance.nome_guerra
+    ):
+        instance.campo_juncao = f"{instance.posto_grad} {instance.quadro} {instance.numero_barra}/{instance.barra} {instance.nome_guerra}"
+
 
 class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     must_change_password = models.BooleanField(default=True)
-    # last_login = models.DateTimeField(null=True, blank=True, default=None)  # Garanta que o valor possa ser nulo
-    # created_at = models.DateTimeField(auto_now_add=True)  # Isso funciona automaticamente
 
     def __str__(self):
         return f"Perfil de {self.user.username}"
-    
+
+
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
@@ -407,120 +499,4 @@ from django.dispatch import receiver
 @receiver(post_save, sender=User)
 def create_user_profile(sender, instance, created, **kwargs):
     if created:
-        # Garantir que last_login seja uma data válida
-        if instance.last_login is None:
-            instance.last_login = timezone.now()  # Atribuindo o horário atual se for None
         UserProfile.objects.create(user=instance)
-
-
-
-#################### LOGS ####################
-# models.py
-import logging
-from django.db import models
-from django.contrib.auth.models import User
-
-# Configurar o logger
-logger = logging.getLogger(__name__)
-
-class LogEntry(models.Model):
-    user = models.ForeignKey(
-        User, 
-        on_delete=models.SET_NULL, 
-        null=True, 
-        blank=True,
-        related_name='policiais_logentries'  # MOVER para dentro do ForeignKey
-    )
-    timestamp = models.DateTimeField(auto_now_add=True)
-    level = models.CharField(max_length=10, choices=[('INFO', 'Info'), ('ERROR', 'Error'), ('DEBUG', 'Debug')])
-    message = models.TextField()
-
-    def __str__(self):
-        return f"{self.timestamp} - {self.level} - {self.message}"
-
-
-
-
-# settings.py
-
-
-
-class DatabaseHandler(logging.Handler):
-    def emit(self, record):
-        log_entry = LogEntry(
-            level=record.levelname,
-            message=self.format(record),
-            user=getattr(record, 'user', None),
-        )
-        log_entry.save()
-
-LOGGING = {
-    'version': 1,
-    'disable_existing_loggers': False,
-    'handlers': {
-        'file': {
-            'level': 'DEBUG',
-            'class': 'logging.handlers.RotatingFileHandler',
-            'filename': 'logs/app.log',
-            'maxBytes': 1024 * 1024 * 5,
-            'backupCount': 3,
-        },
-        'console': {
-            'level': 'DEBUG',
-            'class': 'logging.StreamHandler',
-        },
-        'database': {
-            'level': 'INFO',
-            'class': 'path.to.DatabaseHandler',
-        },
-    },
-    'loggers': {
-        'django': {
-            'handlers': ['console', 'file', 'database'],
-            'level': 'DEBUG',
-            'propagate': True,
-        },
-    },
-}
-
-
-@receiver(post_save, sender=Policial)
-def log_policial_creation(sender, instance, created, **kwargs):
-    if created:
-        logger.info(f"Novo policial {instance.nome_guerra} ({instance.numero_barra}) criado.")
-    else:
-        logger.info(f"Policial {instance.nome_guerra} ({instance.numero_barra}) editado.")
-
-
-
-# Adicione ao seu models.py, após a definição do modelo Policial
-
-from uuid import uuid4
-
-class AuditLog(models.Model):
-    ACAO_CHOICES = [
-        ('C', 'Criado'),
-        ('U', 'Atualizado'),
-        ('D', 'Deletado'),
-    ]
-    
-    modelo = models.CharField(max_length=100)
-    objeto_id = models.CharField(max_length=255)  # Use CharField para valores alfanuméricos
-    acao = models.CharField(max_length=1, choices=ACAO_CHOICES)
-    alteracoes = models.TextField(blank=True, null=True)
-    usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
-    timestamp = models.DateTimeField(auto_now_add=True)
-    endereco_ip = models.GenericIPAddressField(null=True, blank=True)
-
-    def __str__(self):
-        return f"{self.modelo} {self.objeto_id} - {self.get_acao_display()} - {self.timestamp}"
-
-    class Meta:
-        verbose_name = "Log de Auditoria"
-        verbose_name_plural = "Logs de Auditoria"
-        ordering = ['-timestamp']
-        indexes = [
-            models.Index(fields=['modelo', 'objeto_id']),
-            models.Index(fields=['timestamp']),
-            models.Index(fields=['usuario']),
-        ]
