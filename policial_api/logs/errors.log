@@ -1208,3 +1208,75 @@ Traceback (most recent call last):
     raise e.__class__(
 ValueError: Field 'objeto_id' expected a number but got '1x377qc6mmjlrl8wrrxb6trfig992q5o'.
 "POST / HTTP/1.1" 500 189630
+Internal Server Error: /
+Traceback (most recent call last):
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/db/models/fields/__init__.py", line 2128, in get_prep_value
+    return int(value)
+           ^^^^^^^^^^
+ValueError: invalid literal for int() with base 10: '1x377qc6mmjlrl8wrrxb6trfig992q5o'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/utils/deprecation.py", line 122, in __call__
+    response = self.process_response(request, response)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/contrib/sessions/middleware.py", line 59, in process_response
+    request.session.save()
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/contrib/sessions/backends/db.py", line 127, in save
+    obj.save(
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/db/models/base.py", line 1023, in save_base
+    post_save.send(
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/dispatch/dispatcher.py", line 189, in send
+    response = receiver(signal=self, sender=sender, **named)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/policial_api/policiais/signals.py", line 114, in log_save
+    AuditLog.objects.create(
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/db/models/query.py", line 663, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/db/models/query.py", line 1868, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1881, in execute_sql
+    for sql, params in self.as_sql():
+                       ^^^^^^^^^^^^^
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1806, in as_sql
+    self.prepare_value(field, self.pre_save_val(field, obj))
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1741, in prepare_value
+    return field.get_db_prep_save(value, connection=self.connection)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/db/models/fields/__init__.py", line 1012, in get_db_prep_save
+    return self.get_db_prep_value(value, connection=connection, prepared=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/db/models/fields/__init__.py", line 2135, in get_db_prep_value
+    value = super().get_db_prep_value(value, connection, prepared)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/db/models/fields/__init__.py", line 1005, in get_db_prep_value
+    value = self.get_prep_value(value)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mendes/Downloads/EXAMES LIVANDIA/api11BPMII/venv/lib/python3.12/site-packages/django/db/models/fields/__init__.py", line 2130, in get_prep_value
+    raise e.__class__(
+ValueError: Field 'objeto_id' expected a number but got '1x377qc6mmjlrl8wrrxb6trfig992q5o'.
+"POST / HTTP/1.1" 500 189778
