@@ -11,7 +11,7 @@ from .views import (ChangePasswordView, CheckPasswordChangeView,
                     listar_policiais, opcoes_sistema, perfil_usuario,
                     perfis_acesso, preferencias_usuario, relatorio_posto,
                     relatorio_quadro, relatorio_situacao, relatorio_upm,
-                    visualizar_logs, PolicialAuditLogView)
+                    visualizar_logs)
 
 urlpatterns = [
     # Redirecionamento para a página de login
@@ -52,7 +52,7 @@ urlpatterns = [
     path('relatorios/estatisticas/exportar/csv/', views.exportar_estatisticas_gerais_csv, name='exportar_estatisticas_gerais'),
     path('relatorios/estatisticas/exportar/pdf/', views.exportar_estatisticas_gerais_pdf, name='exportar_estatisticas_gerais_pdf'),
     path('relatorios/situacao/exportar/docx/', views.exportar_docx_relatorio_situacao, name='exportar_docx_relatorio_situacao'),
-    path('audit-log/', PolicialAuditLogView.as_view(), name='PolicialAuditLogView'),
+    # path('audit-log/', PolicialAuditLogView.as_view(), name='PolicialAuditLogView'),
 
     # Consultas
     path('consulta/avancada/', views.consulta_avancada, name='consulta_avancada'),

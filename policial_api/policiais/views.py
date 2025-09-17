@@ -2011,87 +2011,87 @@ def preferencias_usuario(request):
 
 
 
-# views.py
-from .models import Policial  # Certifique-se de importar o modelo
-import logging
-from django.http import HttpResponse
-from django.contrib.auth.decorators import login_required
-from django.contrib.auth.signals import user_logged_in, user_logged_out
-from django.dispatch import receiver
+# # views.py
+# from .models import Policial  # Certifique-se de importar o modelo
+# import logging
+# from django.http import HttpResponse
+# from django.contrib.auth.decorators import login_required
+# from django.contrib.auth.signals import user_logged_in, user_logged_out
+# from django.dispatch import receiver
 
-# Criação do logger
-logger = logging.getLogger(__name__)
+# # Criação do logger
+# logger = logging.getLogger(__name__)
 
-@login_required
-def create_police_record(request):
-    try:
-        # Exemplo: Supondo que você tenha um ID do policial para editar
-        policial_id = request.POST.get('policial_id')
+# @login_required
+# def create_police_record(request):
+#     try:
+#         # Exemplo: Supondo que você tenha um ID do policial para editar
+#         policial_id = request.POST.get('policial_id')
         
-        if policial_id:
-            policial = Policial.objects.get(id=policial_id)  # Recuperando o policial com o ID fornecido
-            # Log da edição
-            logger.info(f"Usuário {request.user.username} editou o registro de policial com ID {policial.id}.")
-        else:
-            # Caso você esteja criando um policial
-            policial = Policial.objects.create(
-                nome_guerra=request.POST['nome_guerra'],
-                numero_barra=request.POST['numero_barra'],
-                # Adicione os outros campos conforme necessário
-            )
-            logger.info(f"Usuário {request.user.username} criou um novo policial com ID {policial.id}.")
+#         if policial_id:
+#             policial = Policial.objects.get(id=policial_id)  # Recuperando o policial com o ID fornecido
+#             # Log da edição
+#             logger.info(f"Usuário {request.user.username} editou o registro de policial com ID {policial.id}.")
+#         else:
+#             # Caso você esteja criando um policial
+#             policial = Policial.objects.create(
+#                 nome_guerra=request.POST['nome_guerra'],
+#                 numero_barra=request.POST['numero_barra'],
+#                 # Adicione os outros campos conforme necessário
+#             )
+#             logger.info(f"Usuário {request.user.username} criou um novo policial com ID {policial.id}.")
 
-        return HttpResponse("Registro criado com sucesso!")
+#         return HttpResponse("Registro criado com sucesso!")
 
-    except Policial.DoesNotExist:
-        logger.error("Erro: Policial não encontrado.")
-        return HttpResponse("Policial não encontrado.", status=404)
-    except Exception as e:
-        logger.error(f"Erro ao criar ou editar registro de policial: {e}")
-        return HttpResponse("Erro ao criar ou editar o registro.", status=500)
+#     except Policial.DoesNotExist:
+#         logger.error("Erro: Policial não encontrado.")
+#         return HttpResponse("Policial não encontrado.", status=404)
+#     except Exception as e:
+#         logger.error(f"Erro ao criar ou editar registro de policial: {e}")
+#         return HttpResponse("Erro ao criar ou editar o registro.", status=500)
 
-@receiver(user_logged_in)
-def log_user_login(sender, request, user, **kwargs):
-    logger.info(f"Usuário {user.username} fez login em {request.META['REMOTE_ADDR']}.")
+# @receiver(user_logged_in)
+# def log_user_login(sender, request, user, **kwargs):
+#     logger.info(f"Usuário {user.username} fez login em {request.META['REMOTE_ADDR']}.")
 
-@receiver(user_logged_out)
-def log_user_logout(sender, request, user, **kwargs):
-    logger.info(f"Usuário {user.username} fez logout.")
+# @receiver(user_logged_out)
+# def log_user_logout(sender, request, user, **kwargs):
+#     logger.info(f"Usuário {user.username} fez logout.")
 
-# views.py
-# policiais/views.py
-from django.shortcuts import render, get_object_or_404
-from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.views.generic import ListView
-from .models import Policial, AuditLog
+# # views.py
+# # policiais/views.py
+# from django.shortcuts import render, get_object_or_404
+# from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+# from django.views.generic import ListView
+# from .models import Policial, AuditLog
 
-class PolicialAuditLogView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
-    model = AuditLog
-    template_name = 'utilitarios/logs_do_sistema/policial_audit_log.html'
-    context_object_name = 'audit_logs'
-    permission_required = 'policiais.view_auditlog'
-    paginate_by = 20
+# class PolicialAuditLogView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+#     model = AuditLog
+#     template_name = 'utilitarios/logs_do_sistema/policial_audit_log.html'
+#     context_object_name = 'audit_logs'
+#     permission_required = 'policiais.view_auditlog'
+#     paginate_by = 20
     
-    def get_queryset(self):
-        # Verifica se policial_id foi passado na URL
-        policial_id = self.kwargs.get('policial_id')
+#     def get_queryset(self):
+#         # Verifica se policial_id foi passado na URL
+#         policial_id = self.kwargs.get('policial_id')
         
-        if policial_id:
-            # Filtra logs apenas para o policial específico
-            return AuditLog.objects.filter(
-                modelo='Policial', 
-                objeto_id=policial_id
-            ).select_related('usuario').order_by('-timestamp')
-        else:
-            # Retorna todos os logs (ou pode adicionar outros filtros)
-            return AuditLog.objects.all().select_related('usuario').order_by('-timestamp')
+#         if policial_id:
+#             # Filtra logs apenas para o policial específico
+#             return AuditLog.objects.filter(
+#                 modelo='Policial', 
+#                 objeto_id=policial_id
+#             ).select_related('usuario').order_by('-timestamp')
+#         else:
+#             # Retorna todos os logs (ou pode adicionar outros filtros)
+#             return AuditLog.objects.all().select_related('usuario').order_by('-timestamp')
     
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
+#     def get_context_data(self, **kwargs):
+#         context = super().get_context_data(**kwargs)
         
-        # Adiciona o policial ao contexto apenas se policial_id foi fornecido
-        policial_id = self.kwargs.get('policial_id')
-        if policial_id:
-            context['policial'] = get_object_or_404(Policial, id=policial_id)
+#         # Adiciona o policial ao contexto apenas se policial_id foi fornecido
+#         policial_id = self.kwargs.get('policial_id')
+#         if policial_id:
+#             context['policial'] = get_object_or_404(Policial, id=policial_id)
         
-        return context
+#         return context

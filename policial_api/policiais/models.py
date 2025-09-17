@@ -495,6 +495,8 @@ def log_policial_creation(sender, instance, created, **kwargs):
 
 # Adicione ao seu models.py, após a definição do modelo Policial
 
+from uuid import uuid4
+
 class AuditLog(models.Model):
     ACAO_CHOICES = [
         ('C', 'Criado'),
@@ -502,17 +504,11 @@ class AuditLog(models.Model):
         ('D', 'Deletado'),
     ]
     
-    modelo = models.CharField(max_length=100)  # Nome do modelo afetado
-    objeto_id = models.PositiveIntegerField()   # ID do objeto afetado
+    modelo = models.CharField(max_length=100)
+    objeto_id = models.CharField(max_length=255)  # Use CharField para valores alfanuméricos
     acao = models.CharField(max_length=1, choices=ACAO_CHOICES)
-    alteracoes = models.TextField(blank=True, null=True)  # JSON com as mudanças
-    usuario = models.ForeignKey(
-        User, 
-        on_delete=models.SET_NULL, 
-        null=True, 
-        blank=True,
-        related_name='audit_logs'
-    )
+    alteracoes = models.TextField(blank=True, null=True)
+    usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     timestamp = models.DateTimeField(auto_now_add=True)
     endereco_ip = models.GenericIPAddressField(null=True, blank=True)
 
